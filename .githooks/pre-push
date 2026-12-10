@@ -10,7 +10,7 @@
 # bump goes out with everything else.
 set -eu
 
-MANIFESTS=".claude-plugin/plugin.json"
+MANIFESTS=".claude-plugin/plugin.json .antigravity-plugin/plugin.json"
 ZERO="0000000000000000000000000000000000000000"
 
 version_at() {   # version recorded in a given commit, empty if unreadable
@@ -25,8 +25,8 @@ while read -r _local_ref local_sha _remote_ref remote_sha; do
   [ "$remote_sha" = "$ZERO" ] && continue                     # brand new branch
 
   # Only care when the push actually changes the plugin itself.
-  git diff --quiet "$remote_sha" "$local_sha" -- skills hooks templates scripts \
-    .claude-plugin AGENTS.md && continue
+  git diff --quiet "$remote_sha" "$local_sha" -- skills hooks hooks.json templates scripts \
+    .claude-plugin .antigravity-plugin AGENTS.md && continue
 
   [ "$(version_at "$remote_sha")" != "$local_version" ] && continue
 

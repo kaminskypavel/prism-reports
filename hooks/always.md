@@ -1,8 +1,8 @@
 # prism-reports: always on
 
-**Everything human-facing is an HTML page**, even when the user did not ask for one: anything the user reads to understand, compare, decide or approve (reports, dashboards, research, comparisons, status recaps, design reviews, mockup galleries, option picks). It follows the `prism-reports` skill: load it with the Skill tool before writing the page; it holds the style, the components and the checks.
+**Everything human-facing is an HTML page**, even when the user did not ask for one: anything the user reads to understand, compare, decide or approve (reports, dashboards, research, comparisons, status recaps, design reviews, mockup galleries, option picks). It follows the `prism-reports` skill (`{{ROOT}}/skills/prism-reports/SKILL.md`): load it before writing the page; it holds the style, the components and the checks.
 
-Agent-facing files stay markdown so agents can grep them: plans and specs that agents execute, agent-to-agent reports, CLAUDE.md, memory, skills, READMEs. When one of those needs the user's review or approval, also render an HTML view of it. Chat replies stay chat.
+Agent-facing files stay markdown so agents can grep them: plans and specs that agents execute, agent-to-agent reports, AGENTS.md, CLAUDE.md, memory, skills, READMEs. When one of those needs the user's review or approval, also render an HTML view of it. Chat replies stay chat.
 
 Musts, every time:
 

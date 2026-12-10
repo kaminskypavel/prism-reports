@@ -1,0 +1,11 @@
+{
+  "prism-reports": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "sh ./hooks/prism-activate.sh --agy",
+        "timeout": 5
+      }
+    ]
+  }
+}

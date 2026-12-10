@@ -2,14 +2,28 @@
 
 <h1 align="center">prism-reports</h1>
 
-A Claude Code plugin. Everything an agent shows you becomes one minimal HTML page: the answer first, the next step second, the evidence below.
+A Claude Code and Antigravity (`agy`) plugin. Everything an agent shows you becomes one minimal HTML page: the answer first, the next step second, the evidence below.
 
 ## Install
+
+### Claude Code
 
 ```sh
 claude plugin marketplace add cathrynlavery/diagram-design   # dependency: every diagram is drawn with it
 claude plugin marketplace add kaminskypavel/prism-reports
 claude plugin install prism-reports@prism-reports
+```
+
+### Antigravity (`agy`)
+
+```sh
+agy plugin install https://github.com/kaminskypavel/prism-reports
+```
+
+Or from a local checkout:
+
+```sh
+agy plugin install ./prism-reports
 ```
 
 ## What changes

@@ -10,7 +10,7 @@ Shortcut for `fix-report` with `prune` (and `merge` when given several pages of 
 
 **Input:** `$ARGUMENTS`
 
-Follow `${CLAUDE_PLUGIN_ROOT}/skills/fix-report/SKILL.md` with these arguments plus `prune`:
+Follow `../fix-report/SKILL.md` (relative to this skill's directory) with these arguments plus `prune`:
 
 1. **Target**: as in fix-report (none: the page this conversation is about, else the newest page under `docs/`). Say which page you picked.
 2. **Several pages**: only rounds of one topic merge (fix-report "Merge"); pages on different topics stay separate, say so.

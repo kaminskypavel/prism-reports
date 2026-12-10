@@ -50,6 +50,34 @@ for t in daylight-report midnight-report decision-page; do grep -q "Facelift mot
 out2=$(sh "$root/hooks/prism-activate.sh")
 echo "$out2" | grep -q "$root/templates/daylight-report.html" || fail "fallback root not resolved"
 
+# Antigravity (--agy) mode emits valid SessionStart injectSteps JSON with PLUGIN_ROOT
+python3 - "$root" <<'PY' || fail "antigravity --agy hook contract broken"
+import json, os, pathlib, subprocess, sys, tempfile
+root = sys.argv[1]
+env = {**os.environ, "PLUGIN_ROOT": root}
+env.pop("CLAUDE_PLUGIN_ROOT", None)
+res = subprocess.run(["sh", f"{root}/hooks/prism-activate.sh", "--agy"], env=env, capture_output=True, text=True, check=True)
+assert res.stderr == "", f"unexpected stderr: {res.stderr}"
+data = json.loads(res.stdout)
+msg = data["injectSteps"][0]["systemMessage"]["systemMessage"]
+assert "{{ROOT}}" not in msg, "placeholder left unreplaced"
+assert f"{root}/templates/decision-page.html" in msg, "missing template path"
+assert f"{root}/scripts/collect-answers.py" in msg, "missing script path"
+
+# Antigravity manifest and Claude manifest stay at the same version
+cv = json.loads(pathlib.Path(root, ".claude-plugin/plugin.json").read_text())["version"]
+av = json.loads(pathlib.Path(root, ".antigravity-plugin/plugin.json").read_text())["version"]
+assert cv == av, f"manifest version mismatch: claude={cv} antigravity={av}"
+
+# Missing ruleset emits empty JSON object in --agy mode
+with tempfile.TemporaryDirectory() as tmp:
+    os.makedirs(f"{tmp}/hooks")
+    p = pathlib.Path(tmp, "hooks/prism-activate.sh")
+    p.write_text(pathlib.Path(root, "hooks/prism-activate.sh").read_text())
+    r2 = subprocess.run(["sh", str(p), "--agy"], env={**env, "PLUGIN_ROOT": tmp}, capture_output=True, text=True, check=True)
+    assert json.loads(r2.stdout) == {}, f"expected empty object, got: {r2.stdout!r}"
+PY
+
 # a missing ruleset exits quietly instead of failing the session
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/hooks"; cp "$root/hooks/prism-activate.sh" "$tmp/hooks/"
