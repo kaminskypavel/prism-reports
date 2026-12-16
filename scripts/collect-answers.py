@@ -11,6 +11,9 @@ POST /__prism/quit and hands over.
 Images pasted into the page's notes come as JSON; they are saved to a temp folder (they are input, not part of the page)
 and each "[image: paste-1.png]" in the answers becomes its full path, so the agent can open it. A pasted TIFF or HEIC
 is converted to PNG on paste (POST /__prism/png, macOS sips), so its thumbnail shows in any browser.
+Tailscale running on this machine: the page is also shared on the tailnet while the server runs, and the printed URL is
+the tailnet one, so the same link opens on the phone. Only this machine's own Tailscale user gets in. Without Tailscale
+the URL is the 127.0.0.1 one.
 
 Usage: python3 collect-answers.py <page.html> [--timeout SECONDS] [--no-open]
 """
@@ -42,6 +45,7 @@ if not page.is_file():
 answers = []
 boot = f"{os.getpid()}-{time.time_ns()}"
 polled = threading.Event()
+owner = None  # this machine's Tailscale login, once the page is shared on the tailnet
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -50,6 +54,14 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def log_message(self, *a):
         pass
+
+    def parse_request(self):  # on a tailnet with other people, the page and its answers stay the owner's
+        if not super().parse_request():
+            return False
+        if "X-Forwarded-For" in self.headers and self.headers.get("Tailscale-User-Login") != owner:
+            self.send_error(403)
+            return False
+        return True
 
     def reply(self, code):
         self.send_response(code)
@@ -121,15 +133,53 @@ def bind():
     return http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
 
 
+def tailnet(port):
+    """Share the port on the tailnet: (its base URL, the process that shares it), or None without a working Tailscale."""
+    global owner
+    if not (shutil.which("tailscale") and shutil.which("sh")):
+        return None
+    try:
+        st = json.loads(subprocess.run(["tailscale", "status", "--json"], capture_output=True, text=True, timeout=3).stdout)
+        if st["BackendState"] != "Running":
+            return None
+        base = f"http://{st['Self']['DNSName'].rstrip('.')}:{port}"
+        owner = st["User"][str(st["Self"]["UserID"])]["LoginName"]
+    except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired):
+        return None
+    # The shell ends the share when its stdin closes, so it goes away with this server even after a kill -9.
+    sh = subprocess.Popen(["sh", "-c", 'tailscale serve --http="$0" "$0" >/dev/null 2>&1 & read _; kill 0', str(port)],
+                          stdin=subprocess.PIPE, start_new_session=True)
+    for _ in range(10):  # up in about half a second; the boot id proves it is this server that answers there
+        time.sleep(0.3)
+        try:
+            if urllib.request.urlopen(f"{base}/__prism/stamp", timeout=1).read().decode().startswith(boot):
+                return base, sh
+        except OSError:
+            pass
+    unshare(sh)
+    return None
+
+
+def unshare(sh):
+    sh.stdin.close()
+    sh.wait()
+
+
 server = bind()
-url = f"http://127.0.0.1:{server.server_port}/{urllib.parse.quote(page.name)}"
-print(f"Waiting for answers: {url}", file=sys.stderr, flush=True)
+serving = threading.Thread(target=server.serve_forever, daemon=True)
+serving.start()
+share = tailnet(server.server_port)
+polled.clear()  # the check in tailnet() is not a tab
+local, name = f"http://127.0.0.1:{server.server_port}", urllib.parse.quote(page.name)
+print(f"Waiting for answers: {share[0] if share else local}/{name}", file=sys.stderr, flush=True)
 if not args.no_open:  # a tab already open on this page polls within a second or two: it reloads itself, so no new tab
-    threading.Thread(target=lambda: polled.wait(3) or webbrowser.open(url), daemon=True).start()
+    threading.Thread(target=lambda: polled.wait(3) or webbrowser.open(f"{local}/{name}"), daemon=True).start()
 timer = threading.Timer(args.timeout, server.shutdown)
 timer.daemon = True
 timer.start()
-server.serve_forever()
+serving.join()
+if share:
+    unshare(share[1])  # before the port is free, so a newer server for this page can share it again
 if not answers:
     sys.exit(f"No answers within {args.timeout:.0f}s.")
 if answers[0] is None:

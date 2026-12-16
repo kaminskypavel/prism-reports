@@ -83,6 +83,10 @@ tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 mkdir -p "$tmp/hooks"; cp "$root/hooks/prism-activate.sh" "$tmp/hooks/"
 [ -z "$(CLAUDE_PLUGIN_ROOT="$tmp" sh "$tmp/hooks/prism-activate.sh" 2>&1)" ] || fail "missing ruleset should print nothing"
 
+# the server tests never touch a real Tailscale: this one is "not working", so the URL stays on 127.0.0.1
+mkdir -p "$tmp/bin"; printf '#!/bin/sh\nexit 1\n' > "$tmp/bin/tailscale"; chmod +x "$tmp/bin/tailscale"
+PATH="$tmp/bin:$PATH"; export PATH
+
 # Send results with two pasted images: the server saves them to a temp folder and prints their paths
 echo "<p>x</p>" > "$tmp/p.html"
 python3 - "$root/scripts/collect-answers.py" "$tmp/p.html" <<'PY' || fail "pasted images are not saved"
@@ -129,6 +133,41 @@ b = run(); ub = b.stderr.readline().split(": ", 1)[1].strip()
 assert ua == ub, (ua, ub)
 assert "Handed over" in a.communicate(timeout=10)[1]
 b.kill()
+PY
+
+# Tailscale running: the printed URL is the shared one, only the owner gets in, and the share ends with the server
+grep -q "Tailscale address" "$root/hooks/always.md" || fail "handover rule does not mention the Tailscale address"
+python3 - "$root/scripts/collect-answers.py" "$tmp/c.html" "$tmp" <<'PY' || fail "Tailscale sharing broken"
+import os, pathlib, subprocess, sys, time, urllib.error, urllib.request
+script, page, tmp = sys.argv[1:]
+run = lambda: subprocess.Popen([sys.executable, script, page, "--no-open", "--timeout", "20"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+line = lambda p: p.stderr.readline().split(": ", 1)[1].strip()
+p = run(); assert line(p).startswith("http://127.0.0.1:"); p.kill()  # Tailscale not working
+pathlib.Path(tmp, "bin/tailscale").write_text(f"""#!/bin/sh
+if [ "$1" = status ]; then
+  echo '{{"BackendState":"Running","Self":{{"DNSName":"localhost.","UserID":7}},"User":{{"7":{{"LoginName":"me@example.com"}}}}}}'
+else
+  echo "$@" > {tmp}/args; echo $$ > {tmp}/pid; exec sleep 60
+fi
+""")
+def get(url, login=None):
+    h = {"X-Forwarded-For": "100.64.0.2", **({"Tailscale-User-Login": login} if login else {})}
+    try: return urllib.request.urlopen(urllib.request.Request(url, headers=h)).status
+    except urllib.error.HTTPError as e: return e.code
+def gone(pid):
+    for _ in range(30):
+        try: os.kill(pid, 0)
+        except ProcessLookupError: return True
+        time.sleep(0.1)
+for stop in ("quit", "kill"):
+    p = run(); url = line(p); port = url.split(":")[2].split("/")[0]
+    assert url == f"http://localhost:{port}/c.html", url
+    assert pathlib.Path(tmp, "args").read_text().split() == ["serve", f"--http={port}", port]
+    assert [get(url, "me@example.com"), get(url, "other@example.com"), get(url)] == [200, 403, 403]
+    pid = int(pathlib.Path(tmp, "pid").read_text())
+    if stop == "kill": p.kill()
+    else: urllib.request.urlopen(f"http://127.0.0.1:{port}/__prism/quit", b"")
+    p.wait(10); assert gone(pid), f"the share is still up after {stop}"
 PY
 
 # no em dashes in anything the agent reads
