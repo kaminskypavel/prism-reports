@@ -314,14 +314,14 @@ td{font-size:14px;color:var(--mute)}td:first-child{font-size:16px;color:var(--in
 .side .rd b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15px;font-weight:550;line-height:1.25;letter-spacing:-.01em}.side .on .rd b{font-weight:650}
 .side .rd small{display:block;margin-top:2px;font-size:13px;line-height:1.3;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.side .rd small.yes{color:var(--good)}
 .side .wiz{display:none}.side .on>.wiz{display:block;position:static;width:auto;padding:12px 6px 14px 24px;border:0;background:none;overflow:visible}.side .wiz-h{display:none}.side .wiz ol{padding:0;display:block}
-.now{display:flex;align-items:center;gap:8px;min-width:0;font:600 15px/1.2 var(--font);color:var(--ink);background:var(--soft);border:0;border-radius:999px;padding:10px 16px;cursor:pointer}.now span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.now svg{flex:none}
+button.now{display:flex;align-items:center;gap:8px;min-width:0;font:600 15px/1.2 var(--font);color:var(--ink);background:var(--soft);border:0;border-radius:999px;padding:10px 16px;cursor:pointer}button.now span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}button.now svg{flex:none}
 @media (min-width:1180px){
   .side{display:block!important;position:fixed;z-index:11;inset:0 auto 0 0;width:300px;height:auto;max-height:none;overflow:hidden auto;border-right:1px solid var(--line);scrollbar-width:thin}
   body:has(.side) .wrap{margin-left:calc(300px + max(0px,(100vw - 300px - 1120px)/2))!important}
-  .now{display:none}nav.rounds:not(:has(.acts)){display:none}nav.rounds{width:max-content;margin:-68px 0 14px auto;background:none}nav.rounds .acts{background:none;box-shadow:none}
+  button.now{display:none}nav.rounds:not(:has(.acts)){display:none}nav.rounds{width:max-content;margin:-68px 0 14px auto;background:none}nav.rounds .acts{background:none;box-shadow:none}
 }
 @media (max-width:1179px){.side:popover-open{position:fixed;inset:auto 0 0 0;width:100%;max-height:78vh;overflow:auto;border-radius:22px 22px 0 0}.side::backdrop{background:rgb(13 14 16/.45)}}
-@media (max-width:640px){.now span{max-width:40vw}}
+@media (max-width:640px){button.now span{max-width:40vw}}
 @media(min-width:1180px) and (max-width:1399px){.side{width:256px}body:has(.side) .wrap{margin-left:256px!important;padding-inline:28px}.side .rd{grid-template-columns:52px minmax(0,1fr);gap:10px}.side .th{width:52px;height:44px}}
 
 /* --- options and questions --- */
@@ -629,7 +629,8 @@ if (location.protocol.startsWith("http")) (() => {
       g.removeAttribute("data-q");
       for (const o of g.querySelectorAll(".opt")) {
         const row = o.closest(".row[data-row]");
-        o.classList.toggle("on", !!a?.keys?.includes(row ? `${row.dataset.row}: ${o.dataset.key}` : o.dataset.key));
+        const inChat = !row && !a?.keys?.length && [o.dataset.name, o.dataset.key, `${o.dataset.key}. ${o.dataset.name}`].some((x) => x && [a?.a, ...(a?.a || "").split(", ")].includes(x)); // answered in chat: no keys, only words
+        o.classList.toggle("on", inChat || !!a?.keys?.includes(row ? `${row.dataset.row}: ${o.dataset.key}` : o.dataset.key));
         o.querySelector(".pick")?.remove();
       }
       for (const row of g.querySelectorAll(".row[data-row]")) { // the open question's script lays rows out; a closed one gets the same two columns

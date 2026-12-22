@@ -68,6 +68,14 @@ async function gaps() { // one question: a note alone is sent at once, an empty 
   await p.locator(".qnote").first().fill("not yet"); await enter(p); assert.match(await end(), /1\. Ship it\?: answered in the note\. Note: not yet/); assert.deepEqual(p.errors, []); await p.close();
 }
 
+async function chat() { // an answer given in chat closes its question and ticks the card it names; the others stay open
+  const file = join(dir, "chat.html"); copyFileSync(join(root, "templates/decision-page.html"), file);
+  spawnSync("python3", [join(root, "scripts/collect-answers.py"), file, "--chat", '{"Which sign-up do we ship?": "Everything at once"}']);
+  const p = await open(`file://${file}`, 1280);
+  assert.deepEqual(await p.locator("#round-2 .opt.on").evaluateAll((x) => x.map((o) => o.dataset.name)), ["Everything at once"]); assert.equal(await p.locator("#round-2 .opts[data-q]").count(), 2);
+  assert.deepEqual(p.errors, []); await p.close();
+}
+
 async function read(w, h) {
   const p = await open(`file://${join(root, "templates/daylight-report.html")}`, w, h);
   assert(await p.evaluate(() => parseFloat(getComputedStyle(document.querySelector(".lede")).fontSize) > 1.5 * parseFloat(getComputedStyle(document.querySelector("h1")).fontSize))); // the answer leads
@@ -86,6 +94,6 @@ async function check() { // the checker: placeholders, said twice, empty round n
   assert.match(t.out, /report-theme[^]*report-date[^]*report-model[^]*report-effort/); assert.equal(rep.code, 0, rep.out);
   assert.match(good.out, /#round-9 here/); assert.doesNotMatch(good.out, /#round-1 here|budget|twice|rounds:|question:/); assert.match(twice.out, /says nothing/); assert.match(twice.out, /answer and send[^]*repeats the decision/);
 }
-await Promise.all([decide(1440, 900), decide(390, 844), gaps(), read(1440, 900), read(390, 844), check()]);
+await Promise.all([decide(1440, 900), decide(390, 844), gaps(), chat(), read(1440, 900), read(390, 844), check()]);
 await b.close();
 console.log("ok");
