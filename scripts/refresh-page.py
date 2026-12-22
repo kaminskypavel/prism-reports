@@ -17,7 +17,7 @@ def refresh(src: str) -> str:
     keep = lambda pat, s: next(iter(re.findall(pat, s, re.S)), "")
     bare = re.sub(r"<!--.*?-->", "", re.sub(DATA, "", src, flags=re.S), flags=re.S)
     head = bare[: bare.find("</head>")]
-    out = re.sub(r"<html[^>]*>", lambda _: keep(r"<html[^>]*>", bare), T, count=1)
+    out = re.sub(r"(?m)^<html[^>]*>", lambda _: keep(r"<html[^>]*>", bare), T, count=1)
     out = re.sub(r"<title>.*?</title>", lambda _: keep(r"<title>.*?</title>", head), out, count=1, flags=re.S)
     metas = re.findall(r'<meta name="report-(?!prism)[^>]*>', head)
     out = re.sub(METAS, lambda _: "\n".join(metas) + "\n", out, count=1)

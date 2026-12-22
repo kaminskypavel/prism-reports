@@ -167,8 +167,9 @@ before = page.read_text(); index(); assert page.read_text() == before, "a second
 subprocess.run([sys.executable, f"{S}/collect-answers.py", str(page), "--chat", json.dumps({q: "A" for q in r["Brand"]["q"]})], check=True, capture_output=True)
 assert '{"round-2":' in page.read_text()
 run = lambda: subprocess.run([sys.executable, f"{S}/refresh-page.py", str(d)], check=True, capture_output=True, text=True).stdout
-full = page.read_text().replace("</head>", "<style>.mine{}</style>\n</head>"); engine = "/* The engine:"
+full = page.read_text().replace('<html lang="en" data-tint="violet">', '<html lang="he" class="dark" data-tint="pink">').replace("</head>", "<style>.mine{}</style>\n</head>"); engine = "/* The engine:"
 page.write_text(full.replace(engine, "/* old engine")); run(); got = page.read_text()
+assert re.search(r'(?m)^<html lang="he" class="dark" data-tint="pink">', got) and got.count("data-tint=\"pink\"") == 1, "refresh lost the colour"
 assert engine in got and "old engine" not in got and all(x in got for x in ('content="Brand"', ".mine{}", '{"round-2":', ">All designs<")) and got.count('id="page"') == full.count('id="page"'), "refresh lost something"
 assert run() == "", "a second refresh changes the page"
 r = index(); assert r["Brand"]["s"] == "Decided" and not r["Brand"]["q"], r
