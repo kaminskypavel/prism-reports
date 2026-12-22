@@ -194,7 +194,7 @@ dialog.zoom-box img{display:block;max-width:96vw;max-height:94vh;width:auto;heig
    a copy a Close tab button right next to it (the script wraps them in .acts; Close tab springs in with Motion). A note box under each question. */
 :is(nav.toc,nav.rounds) .acts{flex:none;margin-left:auto;position:sticky;right:0;display:flex;gap:6px;background:var(--bg);box-shadow:-14px 0 10px var(--bg),32px 0 0 var(--bg)}
 :is(nav.toc,nav.rounds) .acts button{flex:none;font:inherit;font-size:15px;font-weight:600;padding:7px 16px;border-radius:999px;border:1px solid var(--ink);background:var(--ink);color:var(--on);cursor:pointer;white-space:nowrap}
-:is(nav.toc,nav.rounds) .acts .close-tab,:is(nav.toc,nav.rounds) .acts .copy-one{background:var(--soft);border-color:var(--soft);color:var(--ink)}:is(nav.toc,nav.rounds) .acts [hidden]{display:none}
+:is(nav.toc,nav.rounds) .acts .close-tab,:is(nav.toc,nav.rounds) .acts .copy-one{background:var(--soft);border-color:var(--soft);color:var(--ink)}:is(nav.toc,nav.rounds) .acts [hidden]{display:none}.close-tab kbd{font:inherit;opacity:.55;margin-left:7px}@media (hover:none){.close-tab kbd{display:none}}
 /* Results button (Send or Copy): violet, the page's one go action. Tinted until every question is answered, then solid. */
 :is(nav.toc,nav.rounds) .acts .copy-all,.next-q.send{display:inline-flex;align-items:center;gap:8px;background:var(--good-tint);color:var(--good);border-color:transparent}
 :is(nav.toc,nav.rounds) .acts .copy-all.ready,.next-q.send.ready,.next-q.send.ready:hover{background:var(--accent);border-color:var(--accent);color:var(--on)}.next-q.send:hover{background:var(--mark)}
@@ -307,23 +307,23 @@ td{font-size:14px;color:var(--mute)}td:first-child{font-size:16px;color:var(--in
 .side{border:0;padding:0;margin:0;background:var(--bg);color:var(--ink)}
 .side>p{margin:0;padding:22px 20px 10px;font-size:13px;font-weight:600;color:var(--mute)}
 .side ol{list-style:none;margin:0;padding:0 10px 24px;display:grid;gap:2px}
-.side .rd{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center;padding:8px;border-radius:14px;text-decoration:none;color:var(--ink)}
+.side .rd{display:grid;grid-template-columns:20px 64px minmax(0,1fr);gap:10px;align-items:center;padding:8px 8px 8px 4px;border-radius:14px;text-decoration:none;color:var(--ink)}
 .side .rd:hover{background:var(--soft)}.side .on>.rd{background:var(--good-tint)}
-.side .th{position:relative;width:64px;height:52px;border-radius:9px;overflow:hidden;background:var(--track);display:grid;place-items:center;font-size:18px;font-weight:600;color:var(--mute)}
+.side .th{width:64px;height:52px;border-radius:9px;overflow:hidden;background:var(--track);display:grid;place-items:center;font-size:18px;font-weight:600;color:var(--mute)}
 .side .on .th{background:var(--surface);color:var(--good)}.side .th>*{width:100%;height:100%;object-fit:cover;display:block}
-.side .th .no{position:absolute;top:4px;left:4px;width:auto;min-width:20px;height:20px;padding:0 5px;border-radius:6px;background:rgb(13 14 16/.78);color:#fff;font:650 13px/20px var(--font);font-variant-numeric:tabular-nums;text-align:center}.side .on .th .no{background:#6a48f2}
+.side .no{font:600 13px/1 var(--font);font-variant-numeric:tabular-nums;text-align:right;color:var(--mute)}.side .on .no{color:var(--good)}
 .side .rd b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15px;font-weight:550;line-height:1.25;letter-spacing:-.01em}.side .on .rd b{font-weight:650}
 .side .rd small{display:block;margin-top:2px;font-size:13px;line-height:1.3;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.side .rd small.yes{color:var(--good)}
 .side .wiz{display:none}.side .on>.wiz{display:block;position:static;width:auto;padding:12px 6px 14px 24px;border:0;background:none;overflow:visible}.side .wiz-h{display:none}.side .wiz ol{padding:0;display:block}
 button.now{display:flex;align-items:center;gap:8px;min-width:0;font:600 15px/1.2 var(--font);color:var(--ink);background:var(--soft);border:0;border-radius:999px;padding:10px 16px;cursor:pointer}button.now span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}button.now svg{flex:none}
 @media (min-width:1180px){
-  .side{display:block!important;position:fixed;z-index:11;inset:0 auto 0 0;width:300px;height:auto;max-height:none;overflow:hidden auto;border-right:1px solid var(--line);scrollbar-width:thin}
-  body:has(.side) .wrap{margin-left:calc(300px + max(0px,(100vw - 300px - 1120px)/2))!important}
+  .side{display:block!important;position:fixed;z-index:11;inset:0 auto 0 0;width:320px;height:auto;max-height:none;overflow:hidden auto;border-right:1px solid var(--line);scrollbar-width:thin}
+  body:has(.side) .wrap{margin-left:calc(320px + max(0px,(100vw - 320px - 1120px)/2))!important}
   button.now{display:none}nav.rounds:not(:has(.acts)){display:none}nav.rounds{width:max-content;margin:-68px 0 14px auto;background:none}nav.rounds .acts{background:none;box-shadow:none}
 }
 @media (max-width:1179px){.side:popover-open{position:fixed;inset:auto 0 0 0;width:100%;max-height:78vh;overflow:auto;border-radius:22px 22px 0 0}.side::backdrop{background:rgb(13 14 16/.45)}}
 @media (max-width:640px){button.now span{max-width:40vw}}
-@media(min-width:1180px) and (max-width:1399px){.side{width:256px}body:has(.side) .wrap{margin-left:256px!important;padding-inline:28px}.side .rd{grid-template-columns:52px minmax(0,1fr);gap:10px}.side .th{width:52px;height:44px}}
+@media(min-width:1180px) and (max-width:1399px){.side{width:280px}body:has(.side) .wrap{margin-left:280px!important;padding-inline:28px}.side .rd{grid-template-columns:18px 56px minmax(0,1fr)}.side .th{width:56px;height:46px}}
 
 /* --- options and questions --- */
 .opt{position:relative}.opt-h b{font-size:21px}.opt>p{font-size:14px;line-height:1.45}.opt>p b{display:block;font-size:16px;color:var(--ink);margin-bottom:3px}.opt.on>p{color:var(--mute)}.opt.on>p b{color:var(--ink)}
@@ -669,7 +669,7 @@ if (location.protocol.startsWith("http")) (() => {
     const r = document.getElementById(a.hash.slice(1)), n = a.hash.match(/\d+$/)?.[0] || "", own = text(a);
     const said = r.querySelector(".opts[data-q]") ? [] : [...r.querySelectorAll(".dh .chip.good")].map(text).map((t) => t.replace(/^decided:?\s*/i, "").replace(/^[A-Z], (?![A-Z]\b)/, "")).filter(Boolean).map((t) => t[0].toUpperCase() + t.slice(1));
     const li = document.createElement("li");
-    li.innerHTML = '<a class="rd"><span class="th" aria-hidden="true"></span><span><b></b><small></small></span></a>';
+    li.innerHTML = '<a class="rd"><i class="no"></i><span class="th" aria-hidden="true"></span><span><b></b><small></small></span></a>';
     const [th, name] = [li.querySelector(".th"), /^round \d+$/i.test(own) ? text(r.querySelector("h1")) : own];
     li.querySelector("b").textContent = name;
     li.querySelector("small").textContent = said.length ? said.join(", ") : r.querySelector(".opts[data-q]") ? "Waiting for you" : text(r.querySelector(".dh .chip")) || text(r.querySelector(".lede")); // no verdict: what the round says
@@ -679,8 +679,8 @@ if (location.protocol.startsWith("http")) (() => {
     const src = a.dataset.img || (pic?.tagName === "VIDEO" ? pic.poster : pic?.getAttribute("src"));
     if (src) th.append(Object.assign(new Image(), { src, alt: "", loading: "lazy" }));
     else if (pic?.tagName.toLowerCase() === "svg" && !pic.querySelector("[id]")) th.append(pic.cloneNode(true));
-    if (th.firstChild) th.append(Object.assign(document.createElement("i"), { className: "no", textContent: n })); // the round's number sits on its picture
-    else th.textContent = n;
+    else th.innerHTML = '<svg viewBox="0 0 64 52" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" opacity=".45"><path d="M20 20h24M20 27h24M20 34h14"/></svg>'; // a round in words only
+    li.querySelector(".no").textContent = n;
     side.lastChild.append(li);
     return li;
   });
@@ -1006,6 +1006,7 @@ if (location.protocol.startsWith("http")) (() => {
   addEventListener("keydown", (e) => {
     if (e.key !== "Enter" || !(e.metaKey || e.ctrlKey)) return;
     e.preventDefault();
+    if (arrived) return e.repeat || close.click(); // a held key must not close what it just sent
     if (sure.open) return sure.querySelector(".sb-go").click();
     const el = document.activeElement, i = gbox.contains(el) ? qs.length : el && el !== document.body ? owner(el) : at;
     if (i >= qs.length || (i === qs.length - 1 && !gbox.offsetParent)) return answered() === qs.length ? btn.click() : confirmSend();
@@ -1018,15 +1019,21 @@ if (location.protocol.startsWith("http")) (() => {
     try { await navigator.clipboard.writeText(t); }
     catch { const a = document.createElement("textarea"); a.value = t; document.body.append(a); a.select(); document.execCommand("copy"); a.remove(); }
   };
+  let sending = false, arrived = false; // arrived: the answers arrived, so the next Cmd+Enter closes the tab
   btn.addEventListener("click", async () => {
+    if (sending) return;
     const t = text();
     if (live) {
+      sending = true;
       const b64 = (f) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result.split(",")[1]); r.readAsDataURL(f); });
       const images = await Promise.all([...pics.values()].flat().map(async (p) => ({ name: p.name, data: await b64(p.file) })));
       const answers = qs.map((g) => ({ q: g.dataset.q, a: rowsOf(g).length ? answer(g).join("; ") : named(g), keys: picks(g).map(id), note: words(g) ? "" : said(notes.get(g)) }));
       const body = JSON.stringify({ text: t, images, round, answers, note: said(general) }); // the server saves images to a temp folder, puts their paths in the text, and writes the answers into the page
       live = await fetch("/__prism", { method: "POST", headers: { "Content-Type": "application/json" }, body }).then((r) => r.ok, () => false);
+      sending = false;
       if (live) {
+        arrived = true;
+        close.innerHTML = `Close tab${kbd}`;
         live = false; // the server exits after one answer; later clicks copy, and the next round reloads this tab
         btn.textContent = "Sent, next round loads here";
         btn.classList.add("done");

@@ -21,13 +21,16 @@ const serve = async (file) => {
   const srv = spawn("python3", [join(root, "scripts/collect-answers.py"), file, "--no-open", "--timeout", "50"]);
   let out = ""; srv.stdout.on("data", (d) => (out += d));
   const url = await new Promise((ok) => srv.stderr.on("data", (d) => { const m = String(d).match(/http:\S+/); if (m) ok(m[0].replace(/\/\/[^:/]+:/, "//127.0.0.1:")); }));
-  return { url, end: async () => { await new Promise((ok) => (srv.exitCode === null ? srv.on("close", ok) : ok())); return out; } };
+  return { url, kill: () => srv.kill(), end: async () => { await new Promise((ok) => (srv.exitCode === null ? srv.on("close", ok) : ok())); return out; } };
 };
 const enter = (p) => p.keyboard.press("Meta+Enter");
 
 async function decide(w, h) {
   const file = join(dir, `d${w}.html`); copyFileSync(join(root, "templates/decision-page.html"), file);
-  const { url, end } = await serve(file), p = await open(url, w, h), send = p.locator(".copy-all"), q = (n) => p.locator(".opts[data-q]").nth(n);
+  const { url, end } = await serve(file), host = await open("about:blank", w, h);
+  const [p] = await Promise.all([host.waitForEvent("popup"), host.evaluate((u) => { window.open(u); }, url)]); // a fresh tab, as the server opens it: a page may close only such a tab
+  p.errors = []; p.setDefaultTimeout(5000); p.on("pageerror", (e) => p.errors.push(e.message)); await p.waitForLoadState();
+  const send = p.locator(".copy-all"), q = (n) => p.locator(".opts[data-q]").nth(n);
   await p.waitForFunction(() => /^Send results · 0\/3/.test(document.querySelector(".copy-all").textContent));
   assert.equal(await p.locator(".copy-all:visible").count(), 1); assert.equal(await p.locator(".next-q:visible").count(), 0); // one button until there is an answer
   const tops = await q(0).locator(".preview").evaluateAll((x) => x.map((e) => e.getBoundingClientRect().top)); if (w > 1000) assert.equal(tops[0], tops[1]); // pictures line up
@@ -45,7 +48,8 @@ async function decide(w, h) {
   await p.locator(".qnote").nth(2).fill("Go now"); assert.equal((await send.textContent()).trim(), "Send results"); await flat(p); // words are an answer: nothing left to count
   if (w > 1000) assert.equal(await p.locator(".side .wiz li.done").count(), 3);
   await enter(p); await enter(p); // the general note, then Send, without a question in between
-  await p.waitForFunction(() => /^Sent/.test(document.querySelector(".copy-all").textContent)); assert(await p.locator(".close-tab").isVisible()); await p.close();
+  await p.waitForFunction(() => /^Sent/.test(document.querySelector(".copy-all").textContent)); await p.locator(".close-tab").waitFor();
+  await Promise.all([p.waitForEvent("close"), enter(p).catch(() => {})]); // sent: the next Cmd+Enter closes the tab
   const out = await end();
   assert.match(out, /1\. .*: B \(Everything at once\)\. Note: closer to this \[image: (.+?)\]/); assert(existsSync(out.match(/\[image: (.+?)\]/)[1]));
   assert.match(out, /2\. .*: A \(Welcome\), B \(First result\)/); assert.match(out, /3\. .*: Go now$/m); assert.match(readFileSync(file, "utf8"), /id="prism-picks">\{"round-2"/);
@@ -55,7 +59,7 @@ async function decide(w, h) {
   assert.equal(await r.locator("#round-2 .opt").count(), 5); assert.equal(await r.locator("#round-2 .opt.on").count(), 3); assert.equal(await r.locator(".pick:visible,.copy-all,.qnote").count(), 0);
   if (w < 1000) await r.click(".now"); // the list of rounds: a panel on phones
   assert.match(await r.locator(".side li").nth(0).textContent(), /Sign-up screen.*Everything at once/); assert.match(await r.locator(".side li").nth(1).textContent(), /Where to start.*The form/);
-  assert.deepEqual(await r.locator(".side .th").allTextContents(), ["2", "1"]); // every round shows its number, on its picture when it has one
+  assert.deepEqual(await r.locator(".side .no").allTextContents(), ["2", "1"]); // every round shows its number, beside its picture
   await r.locator(".side .rd").nth(1).click(); await r.waitForFunction(() => location.hash === "#round-1"); assert(await r.locator("#round-1 .opt.on").isVisible()); assert(!(await r.locator("#round-2").isVisible())); await flat(r);
   assert.deepEqual([...p.errors, ...r.errors], []); await r.close();
 }
@@ -67,6 +71,16 @@ async function gaps() { // one question: a note alone is sent at once, an empty 
   await p.waitForFunction(() => document.querySelector(".copy-all").textContent === "Send results"); assert.equal(await p.locator(".side,.wiz:visible,.gnote:visible").count(), 0);
   await enter(p); assert(await p.locator("dialog.send-box").evaluate((d) => d.open)); await p.keyboard.press("Escape");
   await p.locator(".qnote").first().fill("not yet"); await enter(p); assert.match(await end(), /1\. Ship it\?: answered in the note\. Note: not yet/); assert.deepEqual(p.errors, []); await p.close();
+}
+
+async function unsent() { // nothing was sent (opened as a file, or the server is gone): Cmd+Enter never closes the tab
+  const file = join(dir, "unsent.html"); copyFileSync(join(root, "templates/decision-page.html"), file);
+  for (const gone of [false, true]) {
+    const s = gone && await serve(file), p = await open(gone ? s.url : `file://${file}`, 1280);
+    if (gone) { await p.waitForFunction(() => /^Send/.test(document.querySelector(".copy-all").textContent)); await p.route("**/__prism", (r) => r.abort()); }
+    await p.locator(".copy-all").click(); await p.waitForFunction(() => /^Copied/.test(document.querySelector(".copy-all").textContent));
+    await enter(p); await p.waitForTimeout(400); assert(!p.isClosed()); await p.close(); if (s) s.kill();
+  }
 }
 
 async function chat() { // an answer given in chat closes its question and ticks the card it names; the others stay open
@@ -95,6 +109,6 @@ async function check() { // the checker: placeholders, said twice, empty round n
   assert.match(t.out, /report-theme[^]*report-date[^]*report-model[^]*report-effort/); assert.equal(rep.code, 0, rep.out);
   assert.match(good.out, /#round-9 here/); assert.doesNotMatch(good.out, /#round-1 here|budget|twice|rounds:|question:/); assert.match(twice.out, /says nothing/); assert.match(twice.out, /answer and send[^]*repeats the decision/);
 }
-await Promise.all([decide(1440, 900), decide(390, 844), gaps(), chat(), read(1440, 900), read(390, 844), check()]);
+await Promise.all([decide(1440, 900), decide(390, 844), gaps(), chat(), unsent(), read(1440, 900), read(390, 844), check()]);
 await b.close();
 console.log("ok");
