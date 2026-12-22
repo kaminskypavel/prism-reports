@@ -17,12 +17,25 @@ Every page goes in the current repository's `docs/` folder, in the section that 
 
 ## Indexes
 
-Every folder of HTML pages has an `index.html` listing every page with name, date and time, and topic, oldest first (several pages a day keep the order they were made in). Every page has a back link to it at the top. The handover always links the index too.
+Every folder of HTML pages has an `index.html`: one coloured cover per theme, search on top. A cover shows what is true now in that theme, a real picture from its pages, and a white button for every question that still waits for the user (the last 7 days; older ones fold under "Old questions, maybe answered"). A cover opens its theme: the newest answer of each topic, then all pages, folded. Every page has a back link to it at the top. The handover always links the index too.
 
-- Give each page `<meta name="report-topic" content="...">` (reuse a topic the folder's index already uses; add a new one only when none fits) and `<meta name="report-date" content="YYYY-MM-DD HH:MM">` with the time it was made. Without a time, the script takes the `YYYY-MM-DD-` name prefix plus the file creation time and writes it back as the meta tag.
-- After writing or moving any page: `python3 <plugin>/scripts/reports-index.py <reports-dir>`. It rebuilds `index.html` (oldest first, topic filter pills) and adds the back link to any page without one. Safe to rerun.
+Each page says where it belongs in its head:
+
+| Meta | What | Example |
+|---|---|---|
+| `report-theme` | the cover it sits under; 4 to 8 per project, reuse them | `Client wizard` |
+| `report-topic` | one thread; its newest page speaks for it | `Upload button` |
+| `report-now` | what is true now, 9 words at most; drop the tag when nothing is settled | `Every document has its own upload button` |
+| `report-date` | `YYYY-MM-DD HH:MM`, when it was made | `2026-12-22 10:00` |
+| `report-cover` | optional: its picture, a path from the page; add `data-cutout` for one without a background. Default: the page's first local picture | `page-name/shot.jpg` |
+| `report-commit` | the commit that built it, once there is one | `8157d21f` |
+
+- Without `report-date` the script takes the `YYYY-MM-DD-` name prefix plus the file creation time and writes it back. Without any theme in the folder, topics are the covers (up to 8); in a folder that has themes, a page without one lands under "Everything else". The script prints the themes in use and the pages that lack one.
+- **State** comes from the page and from git, never from a sentence someone has to keep up to date: Open (the newest round has a question without an answer), Decided (the picks were sent, or the One thing starts with "Decided"), Built (git has the named commit), Live (that commit is on the default branch; it does not check the site). Never write "waiting for your push" in a page.
+- An older folder gets its themes in one go: `--themes themes.json` with `{"<file>": "<theme>"}` (`--topics` works the same way).
+- After writing or moving any page: `python3 <plugin>/scripts/reports-index.py <reports-dir>`. It rebuilds `index.html` and adds the back link to any page without one. Safe to rerun.
 - Design folders (mockups, prototypes, design rounds, decision pages): `python3 <plugin>/scripts/reports-index.py <design-dir> --title Designs --fixed`. `--fixed` pins the back link to the bottom-left corner so a mockup's own header stays untouched. Pages built from a prism template ignore it: their back link always sits first in the content column, lined up with the page like the index's own link.
 - Never mark a page the user opens `report-index: skip`; every human-facing page (galleries, viewers, storyboards, listening pages) must be reachable from an index and the hub. Only fragments embedded in another page get `<meta name="report-index" content="skip">`.
 - A page that has to live deeper than the index reaches (a tool's own output folder) gets a dated redirect stub in the section folder, so the index lists it.
-- **Index of indexes**: a docs folder with two or more indexes (reports, designs, wireframes, marketing...) gets a hub: `python3 <plugin>/scripts/reports-index.py <docs-dir> --hub`. It writes `<docs-dir>/index.html` with one tile per index found up to 3 levels down, with item count and latest date. From then on every normal run below the hub adds an "All docs" link and refreshes the hub, so a new index shows up on its own.
+- **Index of indexes**: a docs folder with two or more indexes (reports, designs, wireframes, marketing...) gets a hub: `python3 <plugin>/scripts/reports-index.py <docs-dir> --hub`. It writes `<docs-dir>/index.html` with the same covers over every page of every index up to 3 levels down (`--title "Project"` names it once; it keeps the name). A theme has one colour in the hub and in every index below it. From then on every normal run below the hub adds an "All docs" link and refreshes the hub, so a new index shows up on its own.
 - Handover: the page, its index, and the hub when the project has one, each as `[🔗 Name](file:///absolute/path)` on its own line. A served page gets the URL the server prints, copied exactly (a Tailscale address when Tailscale runs, so it opens on the phone too, else `http://127.0.0.1:<port>/`), instead of the file link, never both.

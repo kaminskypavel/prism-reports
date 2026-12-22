@@ -2,14 +2,18 @@
 <!-- Midnight report template (dark, opt-in only; same components as Daylight). Rules: skills/prism-reports/SKILL.md in the prism-reports plugin
      Copy this file, keep the style block and both script blocks, replace the demo content, delete components you don't use.
      One topic, one page: from round 2 on each round is a tab, newest first (nav.rounds + div.round, see the CSS); a new topic is a new page.
-     Order: answer -> One thing -> stats -> nav -> evidence sections -> appendix. -->
+     Goldfish: the answer, the move, what the move needs, and everything else folded. A number stays only when it changes the move, so there is
+     no stat strip in the demo (.stats is there for the rare page whose answer is numbers, 2 at most). -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Report title</title>
-<!-- index metadata: one topic per report (reuse the folder's existing topics), and the date and time it was made (the index sorts by it, oldest first) -->
+<!-- index metadata: theme = the cover it sits under (4 to 8 per project, reuse them), topic = one thread, now = what is true now, 9 words at most, date and
+     time it was made. Once the work is committed add <meta name="report-commit" content="sha">: the index then shows Built, and Live on the main branch. -->
+<meta name="report-theme" content="Theme">
 <meta name="report-topic" content="Topic">
+<meta name="report-now" content="What is true now">
 <meta name="report-date" content="YYYY-MM-DD HH:MM">
 <style>
 :root{
@@ -49,6 +53,12 @@ h3{font-size:16px;margin:0 0 8px}
 .one-h::before,.one-h::after{content:"";flex:1;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--faint) 55%,var(--ink))}.one-h::after{transform:scaleX(-1)}
 .one{margin:0;padding:8px 18px 16px;font-size:20px;line-height:1.3;font-weight:700;letter-spacing:-.015em;text-align:center;text-wrap:balance}
 .one mark{background:linear-gradient(transparent 52%,var(--mark) 52%,var(--mark) 92%,transparent 92%);color:inherit;padding:0 2px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+/* the move as a button, when it is a link: <p class="one"><a class="go" href="...">Send Dana the contract</a></p>. No frame, no label: the button is loud enough. */
+.cta:has(.go){border:0;background:none;padding:0;overflow:visible}.cta:has(.go) .one{padding:0;text-align:left}
+.go{display:inline-block;padding:12px 18px;border-radius:10px;background:var(--ink);color:var(--surface);font-size:16px;letter-spacing:0;text-decoration:none}.go:hover{opacity:.88}
+/* short page (body.short): one narrow column for a page that is mostly words. ul.list: what the move needs, one plain line each. figure: one picture, its caption says what it shows. */
+.short .wrap{max-width:744px}.list{list-style:none;margin:8px 0 0;padding:0}.list li{padding:8px 0;border-top:1px solid var(--line);font-size:16px}
+figure{margin:26px 0 0}figcaption{font-size:16px;font-weight:600;margin-bottom:8px}figure img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:10px}
 .one+.next{border-top:1px solid var(--line)}
 .next{margin:0;padding:0;list-style:none;counter-reset:n}
 .next li{display:grid;grid-template-columns:22px 1fr;gap:12px;padding:9px 18px;align-items:baseline;counter-increment:n}
@@ -73,12 +83,35 @@ nav.toc a:hover{color:var(--ink);background:var(--surface)}nav.toc a.on{color:va
 nav.rounds{display:flex;align-items:flex-end;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 26px;padding-top:10px;border-bottom:2px solid var(--ink);position:sticky;top:0;z-index:10;background:var(--bg)}
 /* one bar: on a page with rounds the tabs are the sticky top bar; section links hide and Send results sits at its right (the script moves it) */
 .round nav.toc{display:none}nav.rounds .acts{align-self:center;margin-bottom:6px}
-@media (max-width:640px){nav.rounds a{padding:8px 12px;font-size:14px}nav.rounds a:first-child::after{display:none}nav.rounds .acts .copy-one{display:none}}
+@media (max-width:640px){nav.rounds a{padding:8px 12px;font-size:14px}nav.rounds a::after{display:none!important}nav.rounds .acts .copy-one{display:none}}
 nav.rounds::-webkit-scrollbar{display:none}
 nav.rounds a{flex:none;display:flex;align-items:center;gap:8px;text-decoration:none;font-size:15px;font-weight:700;color:var(--mute);padding:10px 18px;background:var(--surface);border:1.5px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0}
 nav.rounds a:hover{color:var(--ink);border-color:var(--ink)}nav.rounds a.on{color:var(--bg);background:var(--ink);border-color:var(--ink)}
-nav.rounds a:first-child::after{content:"latest";font-size:11px;font-weight:700;line-height:1;padding:4px 8px;border-radius:999px;background:var(--accent);color:var(--bg)}
+nav.rounds a:first-child:not([href="#decided"])::after,nav.rounds a[href="#decided"]+a::after{content:"latest";font-size:11px;font-weight:700;line-height:1;padding:4px 8px;border-radius:999px;background:var(--accent);color:var(--bg)}
 .round{scroll-margin-top:70px}
+/* a round is named by what it decided: <a href="#round-3"><img src="page-name/x.jpg" alt=""><b>Three logos kept</b><small>3</small></a> (picture and number show in the side list) */
+nav.rounds a>img,nav.rounds a>small{display:none}nav.rounds a>b{font-weight:inherit;max-width:26ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* The wall, for a long talk (about 4 rounds on): one more div.round[id="decided"], last in the file, first link in nav.rounds. It holds everything decided so far
+   as tiles, each linking to its round, and opens first when no question waits. On wide screens the rounds become a side list next to it. */
+.wall h2{margin:28px 0 10px}.wall h2 small{font-size:14px;font-weight:500;letter-spacing:0;color:var(--mute);margin-left:6px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));grid-auto-rows:210px;gap:10px}.tiles:not(:has(img)){grid-auto-rows:minmax(88px,auto)}
+.tile{position:relative;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;border-radius:12px;text-decoration:none;background:var(--surface);border:1px solid var(--line)}
+.tile span{position:relative;padding:12px 14px}.tile b{display:block;font-size:16px;line-height:1.25}.tile small{font-size:12.5px;color:var(--mute)}.tile:hover{border-color:var(--ink)}
+.tile:has(img){border:0;background:#222;color:#fff}.tile:has(img) span{padding-top:44px;background:linear-gradient(transparent,rgba(0,0,0,.84))}.tile:has(img) small{color:#fff}
+.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 25%}
+.tile.big{grid-column:span 2;grid-row:span 2}.tile.big b{font-size:22px}
+.tile.drop{height:130px;align-self:start}.tile.drop b{font-size:14px;text-decoration:line-through}.tile.drop img{filter:grayscale(1);opacity:.5}.tiles:has(.drop){grid-auto-rows:auto}
+@media (max-width:640px){.tiles{grid-template-columns:1fr 1fr;grid-auto-rows:180px}.tile.big{grid-row:auto}}
+.open-now{display:block;margin:18px 0 0;padding:16px 20px;border:1.5px solid var(--ink);border-radius:var(--radius);background:var(--surface);text-decoration:none}.open-now small{display:block;font-size:13px;font-weight:700;color:var(--warn)}.open-now b{font-size:19px;letter-spacing:-.015em;line-height:1.25}
+@media (min-width:1180px){
+  body:has(#decided) nav.rounds{position:fixed;z-index:11;inset:0 auto 0 0;width:300px;flex-direction:column;align-items:stretch;gap:1px;margin:0;padding:14px 10px;overflow:hidden auto;scrollbar-width:thin;border:0;border-right:1px solid var(--line);background:var(--surface)}
+  body:has(#decided) nav.rounds a{display:grid;grid-template-columns:48px 1fr auto;gap:11px;padding:6px 8px;border:0;border-radius:9px;background:none;color:var(--ink);font-size:13.5px;font-weight:600;line-height:1.3}
+  body:has(#decided) nav.rounds a:not(:has(img)){grid-template-columns:1fr auto;padding:9px 12px}body:has(#decided) nav.rounds a[href="#decided"]{font-size:16px;margin-bottom:8px}
+  body:has(#decided) nav.rounds a:hover{background:var(--soft)}body:has(#decided) nav.rounds a.on{background:var(--ink);color:var(--bg)}body:has(#decided) nav.rounds a::after{display:none}
+  body:has(#decided) nav.rounds a>img{display:block;width:48px;height:48px;border-radius:7px;object-fit:cover;object-position:50% 25%}body:has(#decided) nav.rounds a>b{max-width:none;white-space:normal}body:has(#decided) nav.rounds a>small{display:block;font-weight:500;opacity:.75}
+  body:has(#decided) nav.rounds .acts{position:fixed;inset:0 0 auto 300px;justify-content:flex-end;margin:0;padding:11px 24px;box-shadow:none;border-bottom:1px solid var(--line)}body:has(#decided):has(.acts) .wrap{padding-top:76px}
+  body:has(#decided) .wrap{margin-left:calc(300px + max(0px,(100vw - 300px - 1120px) / 2))}body:has(#decided) .wiz{display:none}
+}
 /* sections + panels */
 section{margin-top:44px;scroll-margin-top:64px}
 .dh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -163,74 +196,56 @@ nav.toc.slide a.on{background:none;box-shadow:none}
 nav.toc .pill{position:absolute;top:10px;left:0;height:31px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);z-index:-1;pointer-events:none;opacity:0}
 </style>
 </head>
-<body>
+<body class="short"><!-- drop "short" when a wide table or diagram is the answer -->
 <div class="wrap">
   <a class="report-back" dir="ltr" href="index.html" style="display:inline-block;margin:0 0 18px;padding:6px 14px;border-radius:999px;background:#fff;color:#000;text-decoration:none;font:600 13px/1.4 -apple-system,BlinkMacSystemFont,&quot;Segoe UI&quot;,sans-serif">&larr; All reports</a>
   <header>
-    <h1>Question the report answers?</h1>
-    <p class="lede">One sentence with the answer, naming the thing or person to act on.</p>
-    <p class="sub">Date · sources · method · cost, in one muted line</p>
+    <h1>Can we sign the hosting contract?</h1>
+    <p class="lede">Yes, once Dana confirms two terms.</p>
   </header>
 
-  <div class="cta">
-    <p class="one-h">One thing</p>
-    <p class="one"><mark>The one action you must take now, 15 words max.</mark></p>
-    <ol class="next">
-      <li><div><b>First step, naming who</b><span>why, in a few words</span></div></li>
-      <li><div><b>Second step</b><span>what it unlocks</span></div></li>
-    </ol>
-  </div>
+  <!-- the move: a button when it is a link; else <p class="one-h">One thing</p><p class="one"><mark>Call Dana about the two terms.</mark></p> -->
+  <div class="cta"><p class="one"><a class="go" href="#gaps">Send Dana the contract</a></p></div>
 
-  <div class="stats">
-    <a class="stat" href="#s1"><span class="n">42</span><span class="l">one-line label</span></a>
-    <a class="stat good" href="#s1"><span class="n">9</span><span class="l">a number that is good news</span></a>
-    <a class="stat warn" href="#s1"><span class="n">3</span><span class="l">a number that needs care</span></a>
-  </div>
-
-  <nav class="toc"><a href="#s1">Section one</a><a href="#people">People</a><a href="#appendix">Appendix</a></nav>
-
-  <section id="s1">
-    <div class="dh"><h2>Question-style heading?</h2><span class="chip good">Verdict</span></div>
-    <p class="thesis">One-line thesis for the section.</p>
-    <div class="cols">
-      <div class="panel"><div class="ph">Chart label</div>
-        <div class="rb on"><div class="l">Option A<small>note</small></div><div class="t"><i style="width:30%"></i></div><div class="v">$40</div></div>
-        <div class="rb" data-tip="What: what this bar measures, in one line&#10;Why: why it matters for the decision"><div class="l">Option B<small>note</small></div><div class="t"><i style="width:80%"></i></div><div class="v">$400</div></div>
-        <div class="cap">Short caption.</div>
-      </div>
-      <div class="panel"><div class="ph">Stacked bar</div>
-        <div class="stack"><div style="flex:3;background:var(--c2)">60%</div><div style="flex:2;background:var(--c3)">40%</div></div>
-        <div class="path" style="margin-top:16px"><span class="step">You</span><span class="arrow" aria-hidden="true"></span><span class="step">Contact</span><span class="arrow" aria-hidden="true"></span><span class="step end">Target</span></div>
-      </div>
-    </div>
+  <!-- only what the move needs, in plain words. One picture may stay open when it is the answer:
+       <figure><figcaption>What it shows, in a few words</figcaption><img src="page-name/shot.jpg" alt="..."></figure> -->
+  <section id="gaps">
+    <div class="dh"><h2>She says yes or no</h2></div>
+    <ul class="list"><li>The price stays flat in year two</li><li>We can leave with 30 days notice</li></ul>
   </section>
 
-  <section id="people">
-    <div class="dh"><h2>Who is on the list?</h2></div>
-    <p class="thesis">Click a header to sort. Filters appear only on tables with data-filter; dropdowns only on th[data-facet].</p>
-    <div class="panel">
+  <!-- everything else is folded. The demos below show the components; keep what the page needs, delete the rest. -->
+  <section id="more">
+    <details><summary>How it works</summary>
+      <div class="cols">
+        <div class="panel"><div class="ph">Chart label</div>
+          <div class="rb on"><div class="l">Option A<small>note</small></div><div class="t"><i style="width:30%"></i></div><div class="v">$40</div></div>
+          <div class="rb" data-tip="What: what this bar measures, in one line&#10;Why: why it matters for the decision"><div class="l">Option B<small>note</small></div><div class="t"><i style="width:80%"></i></div><div class="v">$400</div></div>
+        </div>
+        <div class="panel"><div class="ph">Stacked bar</div>
+          <div class="stack"><div style="flex:3;background:var(--c2)">60%</div><div style="flex:2;background:var(--c3)">40%</div></div>
+          <div class="path" style="margin-top:16px"><span class="step">You</span><span class="arrow" aria-hidden="true"></span><span class="step">Contact</span><span class="arrow" aria-hidden="true"></span><span class="step end">Target</span></div>
+        </div>
+      </div>
+      <div class="panel"><div class="ph">Verdict matrix</div>
+        <div class="mx" style="grid-template-columns:1.4fr 1fr 1fr"><div class="h">Item</div><div class="h">Part one</div><div class="h">Part two</div>
+          <div class="c">Thing</div>
+          <div><svg class="ic ok" viewBox="0 0 20 20" aria-label="yes"><path d="M5 10.5l3.2 3.2L15 7"/></svg></div>
+          <div><svg class="ic no" viewBox="0 0 20 20" aria-label="no"><path d="M6 6l8 8M14 6l-8 8"/></svg></div>
+          <div class="c">Other</div>
+          <div><svg class="ic q" viewBox="0 0 20 20" aria-label="unknown"><path d="M7.5 7.5a2.5 2.5 0 1 1 3.3 2.4c-.5.2-.8.6-.8 1.1v.5M10 14.5v.01"/></svg></div>
+          <div class="why">plain-words result</div>
+        </div>
+      </div>
+      <div class="grid" style="margin-top:14px"><div class="good"><b>Works</b><small>tinted card, ink text</small></div><div class="warn"><b>Caution</b><small>why</small></div><div class="dead"><b>Closed</b><small>red outline</small></div></div>
+    </details>
+    <details><summary>Everyone on the list · 2 rows</summary>
       <table data-filter><thead><tr><th>Person</th><th data-facet>Status</th><th>Since</th></tr></thead><tbody>
         <tr><td><div class="who"><span class="av">AB</span><span><b>Ada Byron</b><small>Role at company</small></span></div></td><td><span class="chip good">Left</span></td><td data-sort="2013">2013-16</td></tr>
         <tr><td><div class="who"><span class="av">CD</span><span><b>Cy Dalton</b><small>Role at company</small></span></div></td><td><span class="chip">Still there</span></td><td data-sort="2019">2019-now</td></tr>
       </tbody></table>
-    </div>
-    <div class="panel"><div class="ph">Verdict matrix</div>
-      <div class="mx" style="grid-template-columns:1.4fr 1fr 1fr"><div class="h">Item</div><div class="h">Part one</div><div class="h">Part two</div>
-        <div class="c">Thing</div>
-        <div><svg class="ic ok" viewBox="0 0 20 20" aria-label="yes"><path d="M5 10.5l3.2 3.2L15 7"/></svg></div>
-        <div><svg class="ic no" viewBox="0 0 20 20" aria-label="no"><path d="M6 6l8 8M14 6l-8 8"/></svg></div>
-        <div class="c">Other</div>
-        <div><svg class="ic q" viewBox="0 0 20 20" aria-label="unknown"><path d="M7.5 7.5a2.5 2.5 0 1 1 3.3 2.4c-.5.2-.8.6-.8 1.1v.5M10 14.5v.01"/></svg></div>
-        <div class="why">plain-words result</div>
-      </div>
-    </div>
-    <div class="grid" style="margin-top:14px"><div class="good"><b>Works</b><small>tinted card, ink text</small></div><div class="warn"><b>Caution</b><small>why</small></div><div class="dead"><b>Closed</b><small>red outline</small></div></div>
-  </section>
-
-  <section id="appendix">
-    <div class="dh"><h2>Appendix</h2></div>
-    <details><summary>Full table · 1 row</summary><table><thead><tr><th>Col</th><th>Col</th></tr></thead><tbody><tr><td>…</td><td>…</td></tr></tbody></table></details>
-    <details><summary>Method, sources and caveats</summary><div class="src"><a href="https://example.com">Source</a></div></details>
+    </details>
+    <details><summary>Method and sources</summary><div class="src"><a href="https://example.com">Source</a></div></details>
   </section>
 </div>
 <script>
@@ -369,13 +384,15 @@ document.addEventListener("click", (e) => {
   for (const s of document.querySelectorAll("section[id]")) io.observe(s);
 })();
 /* Rounds (see nav.rounds in the CSS): show the round that holds the URL's #id, else the first (newest). Tab links and any in-page
-   jump into another round switch to it, so page.html#round-2 or #round-2-compare opens straight on that round. */
+   jump into another round switch to it, so page.html#round-2 or #round-2-compare opens straight on that round. With a wall (#decided)
+   the page opens on it, unless the newest round has a question waiting. */
 (() => {
   const rounds = [...document.querySelectorAll(".round[id]")];
   if (!rounds.length) return;
   const show = () => {
     const t = document.getElementById(decodeURIComponent(location.hash.slice(1)));
-    const th = t?.closest(".round") || rounds[0];
+    const wall = document.querySelector("#decided");
+    const th = t?.closest(".round") || (wall && !rounds[0].querySelector(".opts[data-q]") ? wall : rounds[0]);
     const moved = th.hidden;
     for (const x of rounds) x.hidden = x !== th;
     for (const a of document.querySelectorAll("nav.rounds a")) a.classList.toggle("on", a.hash === `#${th.id}`);

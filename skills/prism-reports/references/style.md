@@ -1,13 +1,17 @@
 # Style: layout, look, components
 
-## Layout: decision first
+## Layout: goldfish
 
-1. **Header**: the question as h1, then the answer in one sentence that names the thing or person to act on (`.lede`, 25 words max), then one muted meta line (date, sources, method, cost).
-2. **One thing** (`.cta` > `p.one-h` + `p.one` + optional `ol.next`): the call to action, borrowed from goldfish's ONE THING frame. `p.one-h` is the label "One thing" on a rule that is heaviest at the label and fades out; `p.one` is the single action the user must take now, bold, centered, its words wrapped in `<mark>` for a yellow highlighter stroke (`--mark`), **15 words max, one per page**. Under it, 0-3 numbered steps with solid ink numbers, 14 words max each: a bold ask naming who or what, then a few muted words on why. Pick the one thing by what changes the reader's next move: a pending question beats a status, a blocker beats a win, a choice names both arms. Marked by a stronger border (1.5px ink) and the highlighter, its only color: no tints, no colored border. Research-only pages with nothing to do make the one thing the takeaway. On a decision page the one thing says how many questions to answer and to Copy results; each step is a question linked to its section with "X recommended" as the muted words; the Copy results button sits in the sticky nav.
-3. **Stats** (`.stats` / `.stat`): at most 4 small cards inside one white frame, ink numbers, each card on its own faint hue so they read apart: slate, teal, blue, amber by position, or by meaning with `.good` (teal), `.warn` (amber), `.bad` (pink). Each links to its section. The first stat is the decision's key number. Cost and run metadata go in the meta line, never in a stat. Skip the strip when the answer is a person or a choice, not a number.
-4. **Sticky nav** (`nav.toc`): one scrolling row with every section plus Appendix; the template script marks the section in view. Round links carry `.latest` on the newest.
-5. **Evidence sections**: question-style h2, an optional status chip, a one-line thesis (20 words max), then panels. Order by what the reader needs to act, not by how the research went.
-6. **Appendix** (`<details>`): funnels, method, sources, caveats, secondary matrices, run files. Nothing the reader needs to act lives only here. Technical tables at the end of a page (runs, change logs, raw data, full lists) sit in a closed `<details>`, never `open`, with a summary naming the table and its row count ("All runs · 12").
+What the reader needs to move, and nothing that only shows work was done.
+
+1. **Header**: the question as h1, then the answer the way you would say it out loud (`.lede`, 15 words max): "Yes, once Dana confirms two terms." An optional muted meta line (`.sub`): the date and links to related pages.
+2. **One thing** (`.cta` > `p.one`): the single move, 15 words max, one per page. A link is a button: `<p class="one"><a class="go" href="...">Send Dana the contract</a></p>`, no frame and no label. Anything else is the framed block: `p.one-h` "One thing", then the words in `<mark>` under the yellow highlighter, and 0-3 steps (`ol.next`, 14 words max each) only when the move has steps. Pick it by what changes the reader's next move: a pending question beats a status, a blocker beats a win, a choice names both arms. Nothing to do: the takeaway.
+3. **What the move needs**: one to three short sections with a plain h2 and a `ul.list`, one plain line per item. One picture or chart may stay open when it is the answer (`figure` with a caption that says what it shows).
+4. **Everything else, folded** (`<details>`): how it works, evidence, tables, method, sources, runs. The summary names what is inside and its row count ("All runs · 12"). Never `open`.
+
+A report shows 150 words at most before anything is unfolded (charts, tables and panels do not count); `body.short` keeps it in one narrow column. A page whose answer is a table or a diagram drops `short` and shows that one thing wide.
+
+**Voice**: plain and short, like telling a colleague. Cut drama, slogans, praise, recaps, and any sentence the reader could not act on. A number stays only when it changes the move ("2 terms to confirm"), so no counts of files read, tests run, pages scanned or hours saved. The `.stats` strip is for the rare page whose answer is numbers, 2 cards at most.
 
 ## Look
 
@@ -24,7 +28,7 @@
 
 ## Components (all in the templates)
 
-- `.cta`, `.one-h`, `.one` (text in `<mark>`), `ol.next`: the One thing block. `.stats` / `.stat`: hued stat cards.
+- `.cta`, `.one` with `a.go` (the move as a button) or `.one-h` + `<mark>` (the framed One thing), `ol.next`: the move. `ul.list`: short lines. `figure`: one captioned picture. `.stats` / `.stat`: hued stat cards, rare.
 - `.chip` with `.good` `.warn` `.bad` `.accent` (`.plain` drops the dot): status next to an h2 or in a table cell.
 - `.who`: avatar (photo data URI or initials) + name + role, for people in cards and table cells.
 - `.panel`, `.cols` (2-up), `.ph` panel label, `.cap` caption, `.note` soft callout.

@@ -29,7 +29,7 @@ grep -q "copy-all" "$root/templates/decision-page.html" || fail "decision page h
 grep -q "close-tab" "$root/templates/decision-page.html" || fail "decision page has no Close tab button"
 grep -q "done-toast" "$root/templates/decision-page.html" && fail "decision page still has the old Close tab toast"
 grep -q "One thing" "$root/hooks/always.md" || fail "one thing rule missing"
-for t in daylight-report midnight-report decision-page; do grep -q '<p class="one"><mark>' "$root/templates/$t.html" || fail "$t has no highlighted One thing"; done
+for t in daylight-report midnight-report decision-page; do grep -q '<p class="one">' "$root/templates/$t.html" && grep -q '<mark>' "$root/templates/$t.html" || fail "$t has no One thing"; done
 grep -q "next-q" "$root/templates/decision-page.html" || fail "decision page has no Next question button"
 grep -q "collect-answers.py" "$root/hooks/always.md" || fail "send results rule missing"
 grep -q "python3 -m webbrowser" "$root/hooks/always.md" || fail "open-in-browser rule missing"
@@ -112,7 +112,7 @@ PY
 # one topic, one page: rounds are tabs, a new topic is a new page; a tab that reloads itself, Send keeps the tab
 grep -q "One topic, one page" "$root/hooks/always.md" || fail "one page per topic rule missing"
 grep -q "A new topic is a new page" "$root/hooks/always.md" || fail "new topic rule missing"
-grep -rqi "theme" "$root/hooks/always.md" "$root/skills/prism-reports/references/decisions-and-iterations.md" && fail "topic tabs (themes) are back"
+grep -hi "theme" "$root/hooks/always.md" "$root/skills/prism-reports/references/decisions-and-iterations.md" | grep -vq "report-theme" && fail "topic tabs (themes) are back"
 for t in daylight-report midnight-report decision-page; do grep -q "nav.rounds" "$root/templates/$t.html" && grep -q "/__prism/stamp" "$root/templates/$t.html" || fail "$t has no round tabs or live reload"; done
 grep -q 'class="round" id="round-1"' "$root/templates/decision-page.html" || fail "decision page demo does not show round tabs"
 for t in daylight-report midnight-report decision-page; do grep -q ".round nav.toc{display:none}" "$root/templates/$t.html" || fail "$t round tabs are not the one bar"; done
@@ -122,6 +122,42 @@ grep -q "one question needs no step list" "$root/scripts/check-report.mjs" || fa
 grep -q "next round loads here" "$root/templates/decision-page.html" || fail "Send results still closes the tab"
 grep -q "tabs:" "$root/scripts/check-report.mjs" || fail "check-report does not check chat tabs"
 grep -q 'class="tabs"' "$root/scripts/reports-index.py" || fail "index does not link chat tabs"
+for t in daylight-report midnight-report decision-page; do grep -q 'body:has(#decided) nav.rounds' "$root/templates/$t.html" && grep -q 'report-theme' "$root/templates/$t.html" || fail "$t has no wall or theme"; done
+grep -q 'id="decided"' "$root/hooks/always.md" || fail "wall rule missing"
+grep -q "prism-picks" "$root/hooks/always.md" || fail "picks-in-the-page rule missing"
+grep -q "prism-picks" "$root/templates/decision-page.html" || fail "decision page does not show sent answers as decided"
+grep -q "One question per screen" "$root/templates/decision-page.html" || fail "decision page shows every question at once"
+grep -q "cap 150" "$root/scripts/check-report.mjs" || fail "check-report has no budget for the open part of a report"
+
+# Send closes the page, git moves it, the index says so
+python3 - "$root/scripts" "$tmp" <<'PY' || fail "a sent page does not close, or the index does not show it"
+import json, pathlib, re, subprocess, sys, urllib.request
+S, repo = sys.argv[1], pathlib.Path(sys.argv[2], "repo"); docs = repo / "docs/decisions"; docs.mkdir(parents=True)
+git = lambda *a: subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", *a], check=True, capture_output=True, text=True).stdout.strip()
+git("init", "-q", "-b", "main"); git("commit", "-q", "--allow-empty", "-m", "a")
+page = docs / "2026-01-02-logo.html"
+page.write_text('<html><head><meta name="report-theme" content="Brand"><title>Logo?</title></head><body><div class="wrap"><p class="lede">B.</p>'
+    '<div class="opts" data-q="Which logo?"></div><div class="opts" data-q="Ship \'it\'?"></div></div></body></html>')
+def index():
+    subprocess.run([sys.executable, f"{S}/reports-index.py", str(docs)], check=True, capture_output=True)
+    t = json.loads(re.search(r"const T=(.*?),SPAN=", (docs / "index.html").read_text()).group(1))
+    assert [x["n"] for x in t] == ["Brand"], t
+    return t[0]["p"][0]
+r = index(); assert r["s"] == "Open" and len(r["q"]) == 2, r
+p = subprocess.Popen([sys.executable, f"{S}/collect-answers.py", str(page), "--no-open", "--timeout", "20"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+url = p.stderr.readline().split(": ", 1)[1].strip().rsplit("/", 1)[0] + "/__prism"
+body = {"text": "1. Which logo?: B", "answers": [{"q": "Which logo?", "a": "B </script><b>", "keys": ["B"], "note": ""}, {"q": "Ship 'it'?", "a": "", "keys": [], "note": ""}], "note": ""}
+urllib.request.urlopen(urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type": "application/json"}))
+assert "Which logo?: B" in p.communicate(timeout=10)[0]
+src = page.read_text(); assert src.count("prism-picks") == 1 and "B </script><b>" not in src, src
+r = index(); assert r["q"] == ["Ship 'it'?"] and r["s"] == "Open", r  # a question without an answer still waits
+subprocess.run([sys.executable, f"{S}/collect-answers.py", str(page), "--chat", '{"Ship \'it\'?": "Yes"}'], check=True, capture_output=True)
+assert page.read_text().count("prism-picks") == 1 and '"keys": ["B"]' in page.read_text(), "the earlier answers are gone"
+r = index(); assert r["s"] == "Decided" and not r["q"], r
+git("checkout", "-q", "-b", "work"); git("commit", "-q", "--allow-empty", "-m", "b")
+page.write_text(page.read_text().replace("<title>", f'<meta name="report-commit" content="{git("rev-parse", "HEAD")}"><title>'))
+assert index()["s"] == "Built"; git("branch", "-f", "main", "work"); assert index()["s"] == "Live"
+PY
 echo "<p>x</p>" > "$tmp/c.html"
 python3 - "$root/scripts/collect-answers.py" "$tmp/c.html" <<'PY' || fail "same port per page or handover broken"
 import os, subprocess, sys, time, urllib.request

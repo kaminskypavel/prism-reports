@@ -15,6 +15,11 @@ Tailscale running on this machine: the page is also shared on the tailnet while 
 the tailnet one, so the same link opens on the phone. Only this machine's own Tailscale user gets in. Without Tailscale
 the URL is the 127.0.0.1 one.
 
+Send closes the page: once the server has stopped, the answers are written into the page itself, as JSON in
+<script id="prism-picks">, per round. The page shows those questions as decided and the index stops listing them as open.
+So re-read the page before editing it again, and keep that script when you rewrite it.
+Answered in chat instead: python3 collect-answers.py <page.html> --chat '{"<question>": "<answer>"}' closes the page the same way, without serving it.
+
 Usage: python3 collect-answers.py <page.html> [--timeout SECONDS] [--no-open]
 """
 import argparse
@@ -25,6 +30,7 @@ import json
 import shutil
 import subprocess
 import pathlib
+import re
 import sys
 import tempfile
 import threading
@@ -38,11 +44,13 @@ ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
 ap.add_argument("page")
 ap.add_argument("--timeout", type=float, default=4 * 3600, help="give up after this many seconds (default 4 hours)")
 ap.add_argument("--no-open", action="store_true", help="print the URL only, do not open a browser")
+ap.add_argument("--chat", metavar="JSON", help='answers given in chat, {"question": "answer"}: write them into the page and exit')
 args = ap.parse_args()
 page = pathlib.Path(args.page).resolve()
 if not page.is_file():
     sys.exit(f"Not a file: {page}")
 answers = []
+sent = None  # the picks as data: {"round": ..., "answers": [{"q", "a", "keys", "note"}], "note": ...}
 boot = f"{os.getpid()}-{time.time_ns()}"
 polled = threading.Event()
 owner = None  # this machine's Tailscale login, once the page is shared on the tailnet
@@ -83,6 +91,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         super().do_GET()
 
     def do_POST(self):
+        global sent
         if self.path == "/__prism/quit":  # a newer server for this page takes the port; its tab reloads onto it
             answers.append(None)
             self.reply(204)
@@ -106,6 +115,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         else:
             d = json.loads(body)
             text, images = d["text"], d.get("images") or []
+            sent = d if isinstance(d.get("answers"), list) else None  # older pages send only the text
             if images:
                 out = pathlib.Path(tempfile.gettempdir()) / "prism-notes" / f"{page.stem}-{time.strftime('%Y%m%d-%H%M%S')}"
                 out.mkdir(parents=True, exist_ok=True)
@@ -116,6 +126,29 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             answers.append(text)
         self.reply(204)
         threading.Thread(target=server.shutdown).start()
+
+
+def close_page(d):
+    """Write the picks into the page, so it shows them as decided and the index knows. A round keeps its earlier answers."""
+    src = page.read_text(encoding="utf-8")
+    old = re.search(r'<script type="application/json" id="prism-picks">(.*?)</script>\n?', src, re.S)
+    data = json.loads(old.group(1)) if old else {}
+    mine = data.setdefault(d.get("round") or "page", {"answers": []})
+    new = [{k: a.get(k) for k in ("q", "a", "keys", "note")} for a in d["answers"] if a.get("a") or a.get("note")]
+    asked = {a["q"] for a in new}
+    mine.update(at=time.strftime("%Y-%m-%d %H:%M"), answers=[a for a in mine["answers"] if a["q"] not in asked] + new, note=d.get("note") or "")
+    if old:
+        src = src[: old.start()] + src[old.end() :]
+    at = src.find("</head>")
+    at = at if at >= 0 else 0
+    tag = json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
+    page.write_text(f'{src[:at]}<script type="application/json" id="prism-picks">{tag}</script>\n{src[at:]}', encoding="utf-8")
+
+
+if args.chat:
+    first = re.search(r'<div class="round" id="([^"]+)"', re.sub(r"<!--.*?-->", "", page.read_text(encoding="utf-8"), flags=re.S))
+    close_page({"round": first and first.group(1), "answers": [{"q": q, "a": a} for q, a in json.loads(args.chat).items()]})
+    sys.exit()
 
 
 def bind():
@@ -185,3 +218,9 @@ if not answers:
 if answers[0] is None:
     sys.exit("Handed over to a newer server for this page; its output has the answers.")
 print(answers[0], flush=True)
+if sent:  # after the server is gone: the open tab must not reload onto a server that is shutting down
+    try:
+        close_page(sent)
+        print("The picks are now in the page (script#prism-picks): re-read it before editing.", file=sys.stderr)
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
+        print(f"Could not write the picks into the page: {e}", file=sys.stderr)

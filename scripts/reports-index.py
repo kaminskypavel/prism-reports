@@ -1,30 +1,37 @@
 #!/usr/bin/env python3
-"""Build <reports_dir>/index.html (Daylight style) and give every report a back link to it.
+"""Build <reports_dir>/index.html (one coloured cover per theme, with search) and give every report a back link to it.
 
 Usage:
-  python3 ~/.claude/templates/reports-index.py <reports_dir> [--topics topics.json] [--title Designs] [--fixed]
-  python3 ~/.claude/templates/reports-index.py <docs_dir> --hub
+  python3 ~/.claude/templates/reports-index.py <reports_dir> [--title Designs] [--fixed] [--topics topics.json] [--themes themes.json]
+  python3 ~/.claude/templates/reports-index.py <docs_dir> --hub [--title "Project name"]
 
 --title names the index and its back links (default "Reports": "All reports").
---hub builds <dir>/index.html as a hub instead: one tile per index this script built below <dir>
-(up to 3 levels down), with its item count and latest date. Once a hub exists, every normal run
-below it adds an "All <hub folder>" link to the index it builds and refreshes the hub.
+--hub builds <dir>/index.html over every index this script built below <dir> (up to 3 levels down): the same covers, all
+folders together. It keeps its title across runs. Once a hub exists, every normal run below it adds an "All <hub folder>"
+link to the index it builds and refreshes the hub.
 --fixed pins the back link to a corner instead of placing it in the page flow
 (bottom-left corner, so it clears the mockup's own header) for design mockups and prototypes
 whose own layout must not shift. Pages built from a prism template (a .wrap column with a .cta)
 always get the link first in their content column instead, so it lines up with the page.
 
 Reports are <dir>/*.html and <dir>/*/index.html (one level down). For each report:
-  title  <title>, else the first <h1>
-  date   <meta name="report-date" content="YYYY-MM-DD HH:MM">, else the YYYY-MM-DD prefix of the file or
-         folder name plus the time the file or folder was created (when that is the same day). The result
-         is written back as the meta tag, so the order survives a git checkout.
-  topic  <meta name="report-topic" content="...">, else "Unsorted"
+  title   <title>, else the first <h1>
+  date    <meta name="report-date" content="YYYY-MM-DD HH:MM">, else the YYYY-MM-DD prefix of the file or
+          folder name plus the time the file or folder was created (when that is the same day). The result
+          is written back as the meta tag, so the order survives a git checkout.
+  theme   <meta name="report-theme" content="...">: the cover it sits under, 4 to 8 per project. Without one, "Everything else";
+          in a folder where no page has one, the topic is the cover (up to 8 topics).
+  topic   <meta name="report-topic" content="...">, else "Unsorted": one thread; its newest page speaks for it
+  now     <meta name="report-now" content="...">: what is true now, 9 words at most. The newest one is the cover's line.
+  cover   <meta name="report-cover" content="path/from/page.jpg"> (add data-cutout for a picture without a background), else
+          the page's first local picture
+  state   Open: the newest round has a question without an answer. Decided: collect-answers.py wrote the picks into the page,
+          or its One thing starts with "Decided". <meta name="report-commit" content="sha"> moves it on: Built once git has
+          the commit, Live once it is on the default branch.
 A report with <meta name="report-index" content="skip"> is left out.
---topics takes {"<file path relative to reports_dir>": "<topic>"} and writes the meta tag into
+--topics and --themes take {"<file path relative to reports_dir>": "<value>"} and write the meta tag into
 reports that lack one (a one-time retrofit). Every report without a link of class
-"report-back" gets one as the first element of <body>. The index lists reports oldest first.
-Safe to rerun after every new report.
+"report-back" gets one as the first element of <body>. Safe to rerun after every new report.
 """
 
 from __future__ import annotations
@@ -33,6 +40,7 @@ import html
 import json
 import os
 import re
+import subprocess
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -47,8 +55,9 @@ BACK = (
 )
 HUB = "reports-hub"
 MARK = "built by ~/.claude/templates/reports-index.py"
-GRADIENTS = [("#6366f1", "#4338ca"), ("#14b8a6", "#0f766e"), ("#3b82f6", "#1e3a8a"), ("#f59e0b", "#b45309"), ("#f97316", "#c2410c"), ("#ec4899", "#be185d")]
-TOPIC_COLORS = ["#0f766e", "#7c3aed", "#b45309", "#be185d", "#2563eb", "#c2410c", "#0e7490", "#525252"]
+# (cover, text on it): text passes 4.5:1. Themes take them in order of their first page, so a colour stays with its theme.
+COLORS = [("#2347d9", "#fff"), ("#ff8f6b", "#2b0f06"), ("#c9baff", "#1b1140"), ("#0b6650", "#fff"), ("#a6dbff", "#06263b"), ("#ffb9d0", "#3a0a1e"), ("#23262e", "#fff"), ("#b8ecd2", "#06281b")]
+REST = "Everything else"
 
 
 def meta(src: str, name: str) -> str | None:
@@ -103,65 +112,218 @@ def find_hub(root: Path) -> Path | None:
     return None
 
 
-def build_hub(hub: Path) -> None:
-    """<hub>/index.html: one tile per index this script built below hub, up to 3 levels down."""
-    E = html.escape
-    tiles = []
-    for f in sorted(p for pat in ("*/index.html", "*/*/index.html", "*/*/*/index.html") for p in hub.glob(pat)):
+PAGE = r"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">{{HUB}}<title>{{TITLE}}</title><!-- built by ~/.claude/templates/reports-index.py --><style>
+:root{--ink:#141414;--mute:#5c5c56;--line:#e2e2dc}*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+::selection{background:var(--ink);color:#fff}:focus-visible{outline:3px solid var(--ink);outline-offset:2px}a{color:inherit}h1,h2,p{margin:0}ul{list-style:none;margin:0;padding:0}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:24px}
+header{display:flex;gap:20px;align-items:center;padding-block:18px}h1{font-size:26px;letter-spacing:-.025em;line-height:1.2}h1 a{text-decoration:none}
+input{flex:1;max-width:460px;margin-left:auto;font:inherit;color:inherit;background:#fff;border:1.5px solid #85857f;border-radius:10px;padding:10px 14px}input::placeholder{color:var(--mute)}
+h2{letter-spacing:-.022em;line-height:1.1;text-wrap:balance}
+/* covers: colour names the theme, a white button waits for the reader */
+.g{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;padding-bottom:40px}
+.c{position:relative;background:var(--b);color:var(--f);border-radius:16px;overflow:hidden;padding:22px 24px;min-height:190px}.c.has{min-height:262px}.c.w3.has{min-height:290px}
+.c h2{font-size:27px;margin-bottom:4px}.c h2 a{text-decoration:none}.c h2 a::after{content:"";position:absolute;inset:0}
+.c p{font-size:15.5px;line-height:1.4;max-width:30ch;margin-bottom:14px;text-wrap:pretty}
+.ask{display:flex;flex-direction:column;align-items:flex-start;gap:6px;position:relative;z-index:1}
+.ask a{background:#fff;color:var(--ink);text-decoration:none;font-weight:650;font-size:14.5px;line-height:1.25;border-radius:9px;padding:8px 12px}.ask span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ask a:hover{background:var(--ink);color:#fff}.ask a.more{background:none;color:inherit;padding:2px 0;text-decoration:underline;text-underline-offset:3px}
+.c .pic{position:absolute;left:24px;right:24px;bottom:-6px;height:138px;transition:transform .45s cubic-bezier(.16,1,.3,1)}.c:hover .pic{transform:translateY(-6px)}
+.pic img{display:block;width:100%;height:100%;object-fit:cover;object-position:top;border-radius:10px 10px 0 0}.pic.cut img{object-fit:contain;object-position:bottom right;border-radius:0}
+.w3.has>*:not(.pic),.w6.has>*:not(.pic){max-width:54%}.w3 .pic,.w6 .pic{left:auto;right:-30px;bottom:-8px;width:44%;height:210px}.w3 .pic.cut,.w6 .pic.cut{right:16px;bottom:0;height:236px;width:42%}.w3 h2,.w6 h2{max-width:none!important}
+/* one theme */
+.hero{background:var(--b);color:var(--f);overflow:hidden}.hero .wrap{display:grid;grid-template-columns:1fr 1fr;gap:32px;min-height:250px}.hero .tx{padding-block:26px 30px;align-self:center}
+.hero h2{font-size:46px;margin:2px 0 6px}.hero p{font-size:18px;margin-bottom:18px;text-wrap:pretty}.back{font-size:15px;text-underline-offset:3px}.hero .pic{align-self:end;justify-self:end;width:min(460px,100%);height:226px}
+.true{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:22px}
+.true a{display:grid;grid-template-columns:104px 1fr;min-height:84px;align-items:center;gap:14px;text-decoration:none;font-weight:600;line-height:1.3;border-radius:12px;overflow:hidden;background:color-mix(in oklab,var(--b) 13%,#fff);padding-right:14px}
+.true a:hover{background:color-mix(in oklab,var(--b) 26%,#fff)}.true a.no{grid-template-columns:1fr;padding-left:18px}.true img{width:104px;height:100%;min-height:84px;max-height:110px;object-fit:cover;object-position:top}
+.true small{display:block;font-weight:500;font-size:13px;color:#4b4b47}
+.pg li{border-top:1px solid var(--line);padding:9px 0}.pg li>a{display:flex;justify-content:space-between;gap:16px;text-decoration:none}.pg li>a:hover{text-decoration:underline;text-underline-offset:3px}.pg small{color:var(--mute);font-size:13px;white-space:nowrap}
+.tabs{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:13px;color:var(--mute)}.tabs a{text-decoration:none}.tabs a:hover{color:var(--ink);text-decoration:underline}
+details{margin-top:18px}summary{cursor:pointer;color:#4b4b47;padding:8px 0}.res h2{font-size:15px;margin:22px 0 8px}.res h2 span{background:var(--b);color:var(--f);border-radius:7px;padding:5px 10px;display:inline-block}
+.foot{font-size:14px;color:var(--mute);padding-block:8px 40px}#v{min-height:60vh}
+@media(max-width:1000px){.g{grid-template-columns:1fr 1fr}.c{grid-column:auto!important}.w3.has>*:not(.pic),.w6.has>*:not(.pic){max-width:none}.c.has{padding-bottom:160px}.c .pic,.w3 .pic,.w6 .pic,.w3 .pic.cut,.w6 .pic.cut{left:24px;right:24px;bottom:-6px;width:auto;height:138px}}
+@media(max-width:600px){.wrap{padding-inline:14px}header{padding-block:12px;gap:14px;flex-wrap:wrap}.g{grid-template-columns:minmax(0,1fr);gap:10px}.c,.c.has,.c.w3.has{min-height:0}.c{padding:18px}.hero .wrap{grid-template-columns:minmax(0,1fr);gap:0}.hero h2{font-size:34px}.hero .tx{padding-block:20px 16px}.hero .pic{height:160px;justify-self:center}.ask a{font-size:15px;padding:10px 13px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header class="wrap">{{UP}}<h1><a href="#">{{TITLE}}</a></h1><input id="q" type="search" aria-label="Search the pages" placeholder="Search"></header>
+<main id="v"></main>{{FOOT}}
+<script>
+const T={{DATA}},SPAN={{SPANS}},q=document.getElementById("q"),v=document.getElementById("v");
+const e=s=>s.replace(/[&<>"]/g,c=>"&#"+c.charCodeAt()+";"),V=t=>`style="--b:${t.bg};--f:${t.fg}"`;
+const age=d=>(Date.now()-new Date(d.replace(" ","T")))/864e5,day=d=>{const x=new Date(d.replace(" ","T"));return isNaN(x)?"":x.toLocaleDateString("en-GB",{day:"numeric",month:"short"})};
+const src=p=>e(p.split("/").map(encodeURIComponent).join("/")),ln=p=>`href="${src(p.u)}" target="_blank" rel="noopener" dir="auto"`;
+const label=p=>p.q.length==1?p.q[0]:p.t; // a page with one question is that question
+for(const t of T){
+  t.wait=t.p.filter(p=>p.q.length&&!(age(p.d)>7));t.old=t.p.filter(p=>p.q.length&&age(p.d)>7);
+  const seen=new Set;t.now=t.p.filter(p=>{const k=p.topic=="Unsorted"?p.u:p.topic;if(p.q.length||seen.has(k))return false;seen.add(k);return true}).slice(0,6); // the newest page of each topic speaks for it
+  const c=t.p.find(p=>p.cut)||t.p.find(p=>p.c);t.im=c&&c.c;t.cut=c&&c.cut;const n=t.p.find(p=>p.now);t.line=n?n.now:""}
+T.sort((a,b)=>!!b.wait.length-!!a.wait.length);
+const pic=t=>t.im?`<div class="pic ${t.cut?"cut":""}"><img src="${src(t.im)}" alt="" loading="lazy"></div>`:"";
+const ask=(t,max)=>t.wait.length?`<div class="ask">${t.wait.slice(0,max).map(p=>`<a ${ln(p)}><span>${e(label(p))}</span></a>`).join("")}${t.wait.length>max?`<a class="more" href="#${t.k}">${t.wait.length-max} more</a>`:""}</div>`:"";
+const pages=x=>`<ul class="pg">${x.map(p=>`<li><a ${ln(p)}><span>${e(p.t)}</span><small>${[p.s,day(p.d)].filter(Boolean).join(" · ")}</small></a>${p.tabs.length?`<span class="tabs">${p.tabs.map(([h,x])=>`<a href="${src(p.u)+e(h)}" target="_blank" rel="noopener">${e(x)}</a>`).join("")}</span>`:""}</li>`).join("")}</ul>`;
+const home=()=>`<div class="wrap g">${T.map((t,i)=>{const w=SPAN[i],im=t.im&&!(w==2&&t.wait.length);return`<section class="c w${w} ${im?"has":""}" style="--b:${t.bg};--f:${t.fg};grid-column:span ${w}"><h2><a href="#${t.k}">${e(t.n)}</a></h2>${t.line?`<p dir="auto">${e(t.line)}</p>`:""}${ask(t,w==2?3:4)}${im?pic(t):""}</section>`}).join("")}</div>`;
+const theme=t=>`<div ${V(t)}><section class="hero"><div class="wrap"><div class="tx"><a class="back" href="#">All themes</a><h2>${e(t.n)}</h2>${t.line?`<p dir="auto">${e(t.line)}</p>`:""}${ask(t,99)}</div>${pic(t)}</div></section><div class="wrap">${t.now.length?`<div class="true">${t.now.map(p=>`<a class="${p.c?"":"no"}" ${ln(p)}>${p.c?`<img src="${src(p.c)}" alt="" loading="lazy">`:""}<span>${e(p.now||p.t)}${p.s?`<small>${p.s}</small>`:""}</span></a>`).join("")}</div>`:""}${t.old.length?`<details><summary>Old questions, maybe answered (${t.old.length})</summary>${pages(t.old)}</details>`:""}<details ${t.now.length||t.wait.length?"":"open"}><summary>All pages (${t.p.length})</summary>${pages(t.p)}</details></div></div>`;
+const find=s=>T.map(t=>[t,t.p.filter(p=>[p.t,p.a,p.now,p.topic,...p.q].join(" ").toLowerCase().includes(s))]).filter(x=>x[1].length);
+function go(){const s=q.value.trim().toLowerCase(),t=T.find(x=>"#"+x.k==decodeURIComponent(location.hash));
+v.innerHTML=s?`<div class="wrap res">${find(s).map(([t,x])=>`<div ${V(t)}><h2><span>${e(t.n)}</span></h2>${pages(x)}</div>`).join("")||"<h2>Nothing found</h2>"}</div>`:t?theme(t):home()}
+q.oninput=go;addEventListener("hashchange",()=>{q.value="";go();scrollTo(0,0)});go();
+</script></body></html>"""
+
+
+def newest_round(src: str) -> tuple[str, str]:
+    """(round id, its HTML): the first div.round, or ("page", everything) on a page without rounds. No scripts or styles."""
+    body = re.sub(r"<(script|style)\b.*?</\1>|<!--.*?-->", "", src, flags=re.S | re.I)
+    at = [(m.start(), m.group(1)) for m in re.finditer(r'<div class="round" id="([^"]+)"', body)]
+    return (at[0][1], body[at[0][0] : at[1][0] if len(at) > 1 else None]) if at else ("page", body)
+
+
+def git(root: Path, *a: str) -> str | None:
+    r = subprocess.run(["git", "-C", str(root), *a], capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def commit_state(root: Path, sha: str) -> str:
+    # ponytail: a squash or rebase drops the named commit, so the page falls back to Decided until it names the new one
+    if not re.fullmatch(r"[0-9a-f]{7,40}", sha) or git(root, "cat-file", "-e", f"{sha}^{{commit}}") is None:
+        return ""
+    main = git(root, "symbolic-ref", "--short", "refs/remotes/origin/HEAD") or next((b for b in ("origin/main", "origin/master", "main", "master") if git(root, "rev-parse", "-q", "--verify", b)), "HEAD")
+    return "Live" if git(root, "merge-base", "--is-ancestor", sha, main) is not None else "Built"
+
+
+def cover_of(src: str, html_: str, f: Path) -> tuple[str, bool]:
+    """(picture path relative to the page, has no background)."""
+    m = re.search(r'<meta\s+name="report-cover"\s+content="([^"]+)"([^>]*)>', src, re.I)
+    if m and (f.parent / html.unescape(m.group(1))).is_file():
+        return html.unescape(m.group(1)), "data-cutout" in m.group(2)
+    for i in re.findall(r'<img\b[^>]*?\ssrc="([^":?#]+\.(?:jpe?g|png|webp))"', html_, re.I):
+        p = f.parent / html.unescape(i)
+        if p.is_file() and p.stat().st_size > 8000:  # smaller ones are icons and avatars
+            return html.unescape(i), False
+    return "", False
+
+
+def said(src: str, name: str) -> str:
+    """A meta's value, "" while it still holds the template's placeholder."""
+    v = meta(src, name) or ""
+    return "" if v in ("Topic", "Theme", "What is true now") else v
+
+
+def scan(root: Path) -> list[dict]:
+    """Every report in a folder, read only."""
+    rows = []
+    for f in sorted(p for p in root.glob("*.html") if p.name != "index.html") + sorted(root.glob("*/index.html")):
         src = f.read_text(errors="ignore")
-        if MARK not in src:
+        if meta(src, "report-index") == "skip" or MARK in src:
             continue
-        rel = f.parent.relative_to(hub).as_posix()
-        n = re.search(r'<span class="badge">(\d+)</span>', src)
-        latest = re.search(r"latest ([^·<]*?) ·", src)
-        a, b = GRADIENTS[len(tiles) % len(GRADIENTS)]
-        tiles.append(
-            f'<a class="tile" style="background:linear-gradient(180deg,{a},{b})" href="{E(rel)}/index.html" target="_blank" rel="noopener">'
-            f'<span class="v">{E(rel.replace("/", " / ").capitalize())}</span>'
-            f'<small>{n.group(1) if n else "?"} item{"" if n and n.group(1) == "1" else "s"} · latest {E(latest.group(1).strip()) if latest else "?"}</small></a>'
-        )
-    title = hub.name.capitalize()
-    page = f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="{HUB}" content="1"><title>{E(title)}</title><style>
-body{{margin:0;background:#e8e8e4;color:#141414;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}}
-.wrap{{max-width:1100px;margin:0 auto;padding:40px 32px 80px}}
-h1{{font-size:40px;letter-spacing:-.025em;margin:0;line-height:1.1;display:flex;align-items:center;gap:14px}}
-.badge{{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:#141414;color:#fff}}
-.sub{{color:#55554f;font-size:14px;margin:6px 0 22px}}
-.tiles{{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}}
-.tile{{min-height:140px;border-radius:12px;padding:14px;color:#fff;display:flex;flex-direction:column;justify-content:flex-end;text-decoration:none;box-shadow:0 1px 2px rgba(0,0,0,.06)}}
-.tile .v{{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.1}}.tile small{{font-size:12.5px;font-weight:500;opacity:.92}}
-</style></head><body><div class="wrap">
-<h1>{E(title)} <span class="badge">{len(tiles)} indexes</span></h1>
-<p class="sub">Every report index in this folder · {MARK} --hub</p>
-<div class="tiles">{"".join(tiles)}</div>
-</div></body></html>"""
-    (hub / "index.html").write_text(page)
-    print(f"{hub / 'index.html'}: hub of {len(tiles)} indexes")
+        rel = f.relative_to(root).as_posix()
+        text = lambda x: html.unescape(re.sub(r"<[^>]+>|\s+", " ", x)).strip()
+        t = re.search(r"<title>(.*?)</title>", src, re.S | re.I) or re.search(r"<h1[^>]*>(.*?)</h1>", src, re.S | re.I)
+        nav = re.search(r'<nav class="rounds"[^>]*>(.*?)</nav>', src, re.S)  # rounds as tabs: link each (page.html#round-2)
+        rid, body = newest_round(src)
+        lede, one = (re.search(rf'<p class="{c}"[^>]*>(.*?)</p>', body, re.S) for c in ("lede", "one"))
+        picks = re.search(r'<script type="application/json" id="prism-picks">(.*?)</script>', src, re.S)
+        try:
+            sent = {a["q"]: a.get("a") for a in json.loads(picks.group(1)).get(rid, {}).get("answers", [])} if picks else {}
+        except (ValueError, KeyError, TypeError, AttributeError):
+            sent = {}
+        decided = bool(one and re.match(r"(decided|approved)\b", text(one.group(1)), re.I))
+        asked = [html.unescape(q) for q in re.findall(r'<\w+\b[^>]*?\sdata-q="([^"]+)"', body)]
+        ask = [] if decided else [q for q in asked if q not in sent]
+        img, cut = cover_of(src, body, f)
+        here = Path(rel).parent
+        rows.append({
+            "u": rel, "t": text(t.group(1)) if t else f.stem, "d": meta(src, "report-date") or "", "a": text(lede.group(1)) if lede else "",
+            "topic": said(src, "report-topic") or "Unsorted", "theme": said(src, "report-theme"), "now": said(src, "report-now"),
+            "c": (here / img).as_posix() if img else "", "cut": cut, "q": ask,
+            "s": "Open" if ask else commit_state(root, meta(src, "report-commit") or "") or ("Decided" if decided or any(sent.values()) else "Answered" if sent else ""),
+            "tabs": [[h, text(x)] for h, x in re.findall(r'<a[^>]*href="(#[^"]+)"[^>]*>(.*?)</a>', nav.group(1), re.S)][:6] if nav else [],  # the newest ones; the page lists the rest
+        })
+    return rows
+
+
+def spans(n: int) -> list[int]:
+    """Column spans (of 6) for n covers: rows of 2, 3, 2, 3... and never one alone."""
+    out, want = [], 2
+    while n:
+        k = min(want, n)
+        if n - k == 1:
+            k = 3 if n == 3 else 2
+        out += [6 // k] * k
+        n, want = n - k, 5 - want
+    return out
+
+
+def by_theme(rows: list[dict]) -> dict[str, list[dict]]:
+    """Theme -> its pages, oldest first; themes in order of their first page."""
+    few = not any(r["theme"] for r in rows) and len({r["topic"] for r in rows}) <= len(COLORS)
+    themes: dict[str, list[dict]] = {}
+    for r in sorted(rows, key=lambda r: (r["d"], r["t"])):
+        themes.setdefault(r["theme"] or (r["topic"] if few else REST), []).append(r)
+    return themes
+
+
+def render(root: Path, rows: list[dict], title: str, up: str = "", hub: bool = False, foot: str = "", every: list[dict] | None = None) -> None:
+    """<root>/index.html: one cover per theme. every: the hub's pages, so a theme has one colour in all its indexes."""
+    themes, order = by_theme(rows), list(by_theme(every or rows))
+    color = lambda n: COLORS[(order.index(n) if n in order else 0) % len(COLORS)]
+    data = [{"n": n, "k": re.sub(r"\W+", "-", n.lower()).strip("-") or "theme", "bg": color(n)[0], "fg": color(n)[1], "p": p[::-1]} for n, p in themes.items()]
+    data.sort(key=lambda t: t["p"][0]["d"], reverse=True)  # newest first; the page itself lifts the themes that wait for an answer
+    data.sort(key=lambda t: t["n"] == REST)
+    E = html.escape
+    page = PAGE.replace("{{HUB}}", f'<meta name="{HUB}" content="1">' if hub else "").replace("{{TITLE}}", E(title)).replace("{{UP}}", up).replace("{{FOOT}}", foot)
+    page = page.replace("{{SPANS}}", json.dumps(spans(len(data)))).replace("{{DATA}}", json.dumps(data, ensure_ascii=False).replace("<", "\\u003c"))
+    (root / "index.html").write_text(page)
+
+
+def hub_rows(hub: Path) -> tuple[list[dict], list[str]]:
+    """(every page, every folder) of the indexes this script built below hub, up to 3 levels down."""
+    rows, folders = [], []
+    for f in sorted(p for pat in ("*/index.html", "*/*/index.html", "*/*/*/index.html") for p in hub.glob(pat)):
+        if MARK in f.read_text(errors="ignore"):
+            rel = f.parent.relative_to(hub).as_posix()
+            folders.append(rel)
+            rows += [{**r, "u": f"{rel}/{r['u']}", "c": f"{rel}/{r['c']}" if r["c"] else ""} for r in scan(f.parent)]
+    return rows, folders
+
+
+def build_hub(hub: Path, title: str | None = None) -> None:
+    """<hub>/index.html: the covers of every index below hub, all together."""
+    old = hub / "index.html"
+    if not title and old.is_file():  # a named hub keeps its name
+        m = re.search(r"<h1><a[^>]*>(.*?)</a></h1>", old.read_text(errors="ignore"))
+        title = html.unescape(m.group(1)) if m else None
+    rows, folders = hub_rows(hub)
+    E = html.escape
+    foot = '<p class="wrap foot">By folder: ' + ", ".join(f'<a href="{E(d)}/index.html">{E(d.replace("/", " / "))}</a>' for d in folders) + "</p>"
+    render(hub, rows, title or hub.name.capitalize(), hub=True, foot=foot)
+    print(f"{hub / 'index.html'}: hub of {len(folders)} indexes")
 
 
 def main() -> None:
     root = Path(sys.argv[1]).resolve()
     if "--hub" in sys.argv:
-        build_hub(root)
+        build_hub(root, sys.argv[sys.argv.index("--title") + 1] if "--title" in sys.argv else None)
         return
     if (root / "index.html").is_file() and meta((root / "index.html").read_text(errors="ignore"), HUB):
         sys.exit(f"{root / 'index.html'} is a hub: rebuild it with --hub")
     index_title = sys.argv[sys.argv.index("--title") + 1] if "--title" in sys.argv else "Reports"
     place = FIXED if "--fixed" in sys.argv else FLOW
-    topics = {}
-    if "--topics" in sys.argv:
-        topics = json.loads(Path(sys.argv[sys.argv.index("--topics") + 1]).read_text())
+    given = {}  # meta name -> {file: value}
+    for flag, name in (("--topics", "report-topic"), ("--themes", "report-theme")):
+        if flag in sys.argv:
+            given[name] = json.loads(Path(sys.argv[sys.argv.index(flag) + 1]).read_text())
     files = sorted(p for p in root.glob("*.html") if p.name != "index.html") + sorted(root.glob("*/index.html"))
-    rows = []
     for f in files:
         rel = f.relative_to(root).as_posix()
         src = f.read_text(errors="ignore")
         if meta(src, "report-index") == "skip":
             continue
         changed = False
-        if rel in topics and not meta(src, "report-topic"):
-            src = add_head_meta(src, "report-topic", topics[rel])
-            changed = True
+        for name, values in given.items():
+            if rel in values and not meta(src, name):
+                src = add_head_meta(src, name, values[rel])
+                changed = True
         href = "../index.html" if "/" in rel else "index.html"
         link = BACK.format(href=href, place=place, label=html.escape(index_title.lower()))
         old = re.search(r'<a\s[^>]*class="report-back"[^>]*>.*?</a>', src, re.S)
@@ -191,60 +353,15 @@ def main() -> None:
             changed = True
         if changed:
             f.write_text(src)
-        t = re.search(r"<title>(.*?)</title>", src, re.S | re.I) or re.search(r"<h1[^>]*>(.*?)</h1>", src, re.S | re.I)
-        title = html.unescape(re.sub(r"<[^>]+>|\s+", " ", t.group(1))).strip() if t else f.stem
-        nav = re.search(r'<nav class="rounds"[^>]*>(.*?)</nav>', src, re.S)  # rounds as tabs: link each (page.html#round-2)
-        tabs = [(h, html.unescape(re.sub(r"<[^>]+>", "", t)).strip()) for h, t in re.findall(r'<a[^>]*href="(#[^"]+)"[^>]*>(.*?)</a>', nav.group(1), re.S)] if nav else []
-        rows.append({"href": rel, "title": title, "date": d, "topic": meta(src, "report-topic") or "Unsorted", "tabs": tabs})
-
-    rows.sort(key=lambda r: (r["date"], r["title"]))
-    names = sorted({r["topic"] for r in rows}, key=lambda t: (-sum(r["topic"] == t for r in rows), t))
-    color = {t: TOPIC_COLORS[i % len(TOPIC_COLORS)] for i, t in enumerate(names)}
-    E = html.escape
-    pills = '<button class="on" data-t="">All <b>{}</b></button>'.format(len(rows)) + "".join(
-        f'<button data-t="{E(t)}"><i style="background:{color[t]}"></i>{E(t)} <b>{sum(r["topic"] == t for r in rows)}</b></button>' for t in names
-    )
-    def tabs_html(r: dict) -> str:  # a page's round tabs, each link opening that round
-        links = "".join(f'<a class="tab" href="{E(r["href"] + h)}" target="_blank" rel="noopener">{E(t)}</a>' for h, t in r["tabs"])
-        return f'<span class="tabs">{links}</span>' if links else ""
-
-    trs = "".join(
-        f'<tr data-t="{E(r["topic"])}"><td class="d">{E(r["date"])}</td><td dir="auto"><a href="{E(r["href"])}" target="_blank" rel="noopener">{E(r["title"])}</a>'
-        + tabs_html(r)
-        + '</td>'
-        f'<td><span class="tp" style="background:{color[r["topic"]]}">{E(r["topic"])}</span></td></tr>'
-        for r in rows
-    )
-    newest = rows[-1]["date"] if rows else ""
+    rows = scan(root)
     hub = find_hub(root)
-    up = BACK.format(href=os.path.relpath(hub / "index.html", root), place="display:inline-block;margin:0 0 14px;", label=E(hub.name.lower())) if hub else ""
-    page = f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{E(index_title)}</title><style>
-body{{margin:0;background:#e8e8e4;color:#141414;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}}
-.wrap{{max-width:1100px;margin:0 auto;padding:40px 32px 80px}}
-h1{{font-size:40px;letter-spacing:-.025em;margin:0;line-height:1.1;display:flex;align-items:center;gap:14px}}
-.badge{{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:#141414;color:#fff}}
-.sub{{color:#55554f;font-size:14px;margin:6px 0 22px}}
-.pills{{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}}
-.pills button{{border:0;cursor:pointer;font:600 13.5px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:7px 14px;border-radius:999px;background:#f7f7f4;color:#141414}}
-.pills button.on{{background:#141414;color:#fff}}.pills i{{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}}.pills b{{opacity:.6;margin-left:4px}}
-table{{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.06)}}
-th,td{{text-align:left;padding:11px 14px;border-bottom:1px solid #cfcfc9;vertical-align:middle}}tr:last-child td{{border-bottom:0}}
-th{{font-size:12px;color:#55554f;text-transform:uppercase;letter-spacing:.05em}}td.d{{color:#55554f;white-space:nowrap;width:150px}}
-td a{{color:#141414;font-weight:600;text-decoration:none}}td a:hover{{color:#2440e8}}tr:hover td{{background:#f7f7f4}}
-.tabs{{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:3px}}td a.tab{{font-weight:500;font-size:13px;color:#55554f}}td a.tab:hover{{color:#2440e8}}
-.tp{{display:inline-block;color:#fff;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;white-space:nowrap}}
-</style></head><body><div class="wrap">{up}
-<h1>{E(index_title)} <span class="badge">{len(rows)}</span></h1>
-<p class="sub">Oldest first · latest {E(newest)} · {MARK}</p>
-<div class="pills">{pills}</div>
-<table><tr><th>Date</th><th>Report</th><th>Topic</th></tr>{trs}</table>
-</div><script>
-document.querySelectorAll(".pills button").forEach(b=>b.onclick=()=>{{
-document.querySelectorAll(".pills button").forEach(x=>x.classList.toggle("on",x===b));
-document.querySelectorAll("tr[data-t]").forEach(r=>r.hidden=!!b.dataset.t&&r.dataset.t!==b.dataset.t)}});
-</script></body></html>"""
-    (root / "index.html").write_text(page)
-    print(f"{root / 'index.html'}: {len(rows)} reports, {len(names)} topics")
+    up = BACK.format(href=os.path.relpath(hub / "index.html", root), place="", label=html.escape(hub.name.lower())) if hub else ""
+    render(root, rows, index_title, up=up, every=hub_rows(hub)[0] if hub else None)
+    print(f"{root / 'index.html'}: {len(rows)} reports, {len({r['theme'] or r['topic'] for r in rows})} themes")
+    bare = [r["u"] for r in rows if not r["theme"]]
+    if bare:
+        used = sorted({r["theme"] for r in rows if r["theme"]})
+        print(f'{len(bare)} without report-theme ({", ".join(bare[:3])}{"..." if len(bare) > 3 else ""}). Themes in use: {", ".join(used) or "none yet, pick 4 to 8 for the project"}')
     if hub:
         build_hub(hub)
 

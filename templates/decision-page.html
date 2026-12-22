@@ -8,7 +8,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Decision title</title>
+<!-- index metadata: theme = the cover it sits under (4 to 8 per project, reuse them), topic = one thread, now = what is true now, 9 words at most, date and
+     time it was made. Once the work is committed add <meta name="report-commit" content="sha">: the index then shows Built, and Live on the main branch. -->
+<meta name="report-theme" content="Theme">
 <meta name="report-topic" content="Topic">
+<meta name="report-now" content="What is true now">
 <meta name="report-date" content="YYYY-MM-DD HH:MM">
 <style>
 :root{
@@ -48,6 +52,12 @@ h3{font-size:16px;margin:0 0 8px}
 .one-h::before,.one-h::after{content:"";flex:1;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--faint) 55%,var(--ink))}.one-h::after{transform:scaleX(-1)}
 .one{margin:0;padding:8px 18px 16px;font-size:20px;line-height:1.3;font-weight:700;letter-spacing:-.015em;text-align:center;text-wrap:balance}
 .one mark{background:linear-gradient(transparent 52%,var(--mark) 52%,var(--mark) 92%,transparent 92%);color:inherit;padding:0 2px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+/* the move as a button, when it is a link: <p class="one"><a class="go" href="...">Send Dana the contract</a></p>. No frame, no label: the button is loud enough. */
+.cta:has(.go){border:0;background:none;padding:0;overflow:visible}.cta:has(.go) .one{padding:0;text-align:left}
+.go{display:inline-block;padding:12px 18px;border-radius:10px;background:var(--ink);color:var(--surface);font-size:16px;letter-spacing:0;text-decoration:none}.go:hover{opacity:.88}
+/* short page (body.short): one narrow column for a page that is mostly words. ul.list: what the move needs, one plain line each. figure: one picture, its caption says what it shows. */
+.short .wrap{max-width:744px}.list{list-style:none;margin:8px 0 0;padding:0}.list li{padding:8px 0;border-top:1px solid var(--line);font-size:16px}
+figure{margin:26px 0 0}figcaption{font-size:16px;font-weight:600;margin-bottom:8px}figure img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:10px}
 .one+.next{border-top:1px solid var(--line)}
 .next{margin:0;padding:0;list-style:none;counter-reset:n}
 .next li{display:grid;grid-template-columns:22px 1fr;gap:12px;padding:9px 18px;align-items:baseline;counter-increment:n}
@@ -72,12 +82,35 @@ nav.toc a:hover{color:var(--ink);background:var(--surface)}nav.toc a.on{color:va
 nav.rounds{display:flex;align-items:flex-end;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 26px;padding-top:10px;border-bottom:2px solid var(--ink);position:sticky;top:0;z-index:10;background:var(--bg)}
 /* one bar: on a page with rounds the tabs are the sticky top bar; section links hide and Send results sits at its right (the script moves it) */
 .round nav.toc{display:none}nav.rounds .acts{align-self:center;margin-bottom:6px}
-@media (max-width:640px){nav.rounds a{padding:8px 12px;font-size:14px}nav.rounds a:first-child::after{display:none}nav.rounds .acts .copy-one{display:none}}
+@media (max-width:640px){nav.rounds a{padding:8px 12px;font-size:14px}nav.rounds a::after{display:none!important}nav.rounds .acts .copy-one{display:none}}
 nav.rounds::-webkit-scrollbar{display:none}
 nav.rounds a{flex:none;display:flex;align-items:center;gap:8px;text-decoration:none;font-size:15px;font-weight:700;color:var(--mute);padding:10px 18px;background:var(--surface);border:1.5px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0}
 nav.rounds a:hover{color:var(--ink);border-color:var(--ink)}nav.rounds a.on{color:var(--bg);background:var(--ink);border-color:var(--ink)}
-nav.rounds a:first-child::after{content:"latest";font-size:11px;font-weight:700;line-height:1;padding:4px 8px;border-radius:999px;background:var(--accent);color:var(--bg)}
+nav.rounds a:first-child:not([href="#decided"])::after,nav.rounds a[href="#decided"]+a::after{content:"latest";font-size:11px;font-weight:700;line-height:1;padding:4px 8px;border-radius:999px;background:var(--accent);color:var(--bg)}
 .round{scroll-margin-top:70px}
+/* a round is named by what it decided: <a href="#round-3"><img src="page-name/x.jpg" alt=""><b>Three logos kept</b><small>3</small></a> (picture and number show in the side list) */
+nav.rounds a>img,nav.rounds a>small{display:none}nav.rounds a>b{font-weight:inherit;max-width:26ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* The wall, for a long talk (about 4 rounds on): one more div.round[id="decided"], last in the file, first link in nav.rounds. It holds everything decided so far
+   as tiles, each linking to its round, and opens first when no question waits. On wide screens the rounds become a side list next to it. */
+.wall h2{margin:28px 0 10px}.wall h2 small{font-size:14px;font-weight:500;letter-spacing:0;color:var(--mute);margin-left:6px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));grid-auto-rows:210px;gap:10px}.tiles:not(:has(img)){grid-auto-rows:minmax(88px,auto)}
+.tile{position:relative;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;border-radius:12px;text-decoration:none;background:var(--surface);border:1px solid var(--line)}
+.tile span{position:relative;padding:12px 14px}.tile b{display:block;font-size:16px;line-height:1.25}.tile small{font-size:12.5px;color:var(--mute)}.tile:hover{border-color:var(--ink)}
+.tile:has(img){border:0;background:#222;color:#fff}.tile:has(img) span{padding-top:44px;background:linear-gradient(transparent,rgba(0,0,0,.84))}.tile:has(img) small{color:#fff}
+.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 25%}
+.tile.big{grid-column:span 2;grid-row:span 2}.tile.big b{font-size:22px}
+.tile.drop{height:130px;align-self:start}.tile.drop b{font-size:14px;text-decoration:line-through}.tile.drop img{filter:grayscale(1);opacity:.5}.tiles:has(.drop){grid-auto-rows:auto}
+@media (max-width:640px){.tiles{grid-template-columns:1fr 1fr;grid-auto-rows:180px}.tile.big{grid-row:auto}}
+.open-now{display:block;margin:18px 0 0;padding:16px 20px;border:1.5px solid var(--ink);border-radius:var(--radius);background:var(--surface);text-decoration:none}.open-now small{display:block;font-size:13px;font-weight:700;color:var(--warn)}.open-now b{font-size:19px;letter-spacing:-.015em;line-height:1.25}
+@media (min-width:1180px){
+  body:has(#decided) nav.rounds{position:fixed;z-index:11;inset:0 auto 0 0;width:300px;flex-direction:column;align-items:stretch;gap:1px;margin:0;padding:14px 10px;overflow:hidden auto;scrollbar-width:thin;border:0;border-right:1px solid var(--line);background:var(--surface)}
+  body:has(#decided) nav.rounds a{display:grid;grid-template-columns:48px 1fr auto;gap:11px;padding:6px 8px;border:0;border-radius:9px;background:none;color:var(--ink);font-size:13.5px;font-weight:600;line-height:1.3}
+  body:has(#decided) nav.rounds a:not(:has(img)){grid-template-columns:1fr auto;padding:9px 12px}body:has(#decided) nav.rounds a[href="#decided"]{font-size:16px;margin-bottom:8px}
+  body:has(#decided) nav.rounds a:hover{background:var(--soft)}body:has(#decided) nav.rounds a.on{background:var(--ink);color:var(--bg)}body:has(#decided) nav.rounds a::after{display:none}
+  body:has(#decided) nav.rounds a>img{display:block;width:48px;height:48px;border-radius:7px;object-fit:cover;object-position:50% 25%}body:has(#decided) nav.rounds a>b{max-width:none;white-space:normal}body:has(#decided) nav.rounds a>small{display:block;font-weight:500;opacity:.75}
+  body:has(#decided) nav.rounds .acts{position:fixed;inset:0 0 auto 300px;justify-content:flex-end;margin:0;padding:11px 24px;box-shadow:none;border-bottom:1px solid var(--line)}body:has(#decided):has(.acts) .wrap{padding-top:76px}
+  body:has(#decided) .wrap{margin-left:calc(300px + max(0px,(100vw - 300px - 1120px) / 2))}body:has(#decided) .wiz{display:none}
+}
 /* sections + panels */
 section{margin-top:44px;scroll-margin-top:64px}
 .dh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -177,12 +210,17 @@ dialog.zoom-box img{display:block;max-width:96vw;max-height:94vh;width:auto;heig
 .opts[data-multi] .pick::before{border-radius:4px}
 .pick:hover{background:var(--soft)}
 .opt.on .pick{background:var(--ink);color:var(--surface)}.opt.on .pick::before{content:"\2713";background:var(--surface);color:var(--ink);border-color:var(--surface)}
-/* Focus: in an answered single-pick question the cards you did not pick fade (no blur); in the questions area every question but the one
-   on screen fades (.away, set by the script). Dim only, never blur: the reader asked for it. Keyboard focus brings any of them back; hover mostly does, after a beat. */
-.opts[data-q] .opt,.away{transition:opacity .3s}
-.opts:has(.opt.on):not([data-multi],[data-rows]) .opt:not(.on){opacity:.45}.away{opacity:.4}
-.opts:has(.opt.on):not([data-multi],[data-rows]) .opt:not(.on):is(:hover,:focus-within),.away:focus-within{opacity:1}
-.away:hover{opacity:.85;transition-delay:.25s} /* a resting mouse should not undo focus at once */
+/* In an answered single-pick question the cards you did not pick fade (dim only, never blur). Hover or keyboard focus brings them back. */
+.opt{transition:opacity .3s}
+.opts:has(.opt.on):not([data-multi],[data-rows]) .opt:not(.on){opacity:.45}
+.opts:has(.opt.on):not([data-multi],[data-rows]) .opt:not(.on):is(:hover,:focus-within){opacity:1}
+/* One question per screen: with two or more questions the script shows only the current one (.off hides the rest, on screen only, so a print has them all).
+   The step bar under it (Back, 2 of 4, Next) stays at the bottom of the window however tall the question is. */
+@media screen{.off,.qnote.off+.pics{display:none!important}}
+.q-nav{display:flex;align-items:center;gap:12px;position:sticky;bottom:0;z-index:5;margin:10px -4px 0;padding:10px 4px max(10px,env(safe-area-inset-bottom));background:var(--bg);box-shadow:0 -10px 12px var(--bg);font-size:13.5px;color:var(--mute)}
+.q-nav .next-q{margin:0 0 0 auto}:is(section,.opts)[tabindex="-1"]:focus{outline:none}.q-nav .back-q{margin:0;border-color:var(--line)}
+/* Sent answers (script#prism-picks, written by collect-answers.py): the question closed, the answer in words above its cards */
+.said{margin:10px 0 0;font-size:17px}.said b{color:var(--good)}.said.none b{color:var(--mute)}.said span{display:block;font-size:14px;color:var(--mute)}
 /* answers: Copy results (Send results when served, with a Copy button before it) pinned at the right of the sticky nav, and after
    a copy a Close tab button right next to it (the script wraps them in .acts; Close tab springs in with Motion). A note box under each question. */
 :is(nav.toc,nav.rounds) .acts{flex:none;margin-left:auto;position:sticky;right:0;display:flex;gap:6px;background:var(--bg);box-shadow:-14px 0 10px var(--bg),32px 0 0 var(--bg)}
@@ -192,7 +230,7 @@ dialog.zoom-box img{display:block;max-width:96vw;max-height:94vh;width:auto;heig
 :is(nav.toc,nav.rounds) .acts .copy-all,.next-q.send{display:inline-flex;align-items:center;gap:8px;background:var(--good-tint);color:var(--good);border-color:var(--good)}
 :is(nav.toc,nav.rounds) .acts .copy-all.ready,.next-q.send.ready,.next-q.send.ready:hover{background:var(--good);color:#fff}.next-q.send:hover{background:#d5ebe7}
 :is(nav.toc,nav.rounds) .acts .done{background:var(--good);border-color:var(--good);color:var(--surface)}
-/* Next question: under each question's note box; jumps to the next question (the last one to the general note, whose button sends). Fills once answered. */
+/* Next question: in the step bar; the last question's bar sends instead. Fills once answered. */
 .next-q{display:flex;align-items:center;gap:8px;width:max-content;margin:10px 0 0 auto;font:inherit;font-size:14px;font-weight:600;padding:8px 16px;border-radius:999px;border:1.5px solid var(--ink);background:var(--surface);color:var(--ink);cursor:pointer}
 .next-q:hover{background:var(--soft)}.next-q kbd{font:600 11px/1 var(--font);opacity:.6;margin-left:2px}@media (hover:none){.next-q kbd{display:none}}
 /* Cmd+Enter confirmation: every answer as it will be sent, then Keep editing or Send results. */
@@ -278,8 +316,11 @@ nav.toc .pill{position:absolute;top:10px;left:0;height:31px;border-radius:999px;
 <body>
 <div class="wrap">
   <a class="report-back" dir="ltr" href="index.html" style="display:inline-block;margin:0 0 18px;padding:6px 14px;border-radius:999px;background:#141414;color:#fff;text-decoration:none;font:600 13px/1.4 -apple-system,BlinkMacSystemFont,&quot;Segoe UI&quot;,sans-serif">&larr; All designs</a>
-  <nav class="rounds"><a href="#round-2">Round 2</a><a href="#round-1">Round 1</a></nav>
-  <!-- One round: no nav.rounds and no div.round wrapper, plain ids. From round 2 on, each round is a div.round, newest first, ids prefixed. -->
+  <nav class="rounds"><a href="#round-2"><b>Two finalists</b><small>2</small></a><a href="#round-1"><b>A and B kept</b><small>1</small></a></nav>
+  <!-- One round: no nav.rounds and no div.round wrapper, plain ids. From round 2 on, each round is a div.round, newest first, ids prefixed.
+       A tab is named by what its round decided. A long talk (about 4 rounds on) also gets the wall, last in the file and first in nav.rounds:
+       <a href="#decided">Decided</a> ... <div class="round wall" id="decided"><header><h1>Logo</h1></header><h2>Marks <small>3 kept</small></h2>
+       <div class="tiles"><a class="tile" href="#round-9"><img src="page-name/fox.jpg" alt=""><span><b>The fox</b><small>Round 9</small></span></a></div></div> -->
   <div class="round" id="round-2">
   <header>
     <h1>Which option should we ship for the thing being decided?</h1>
@@ -290,10 +331,6 @@ nav.toc .pill{position:absolute;top:10px;left:0;height:31px;border-radius:999px;
   <div class="cta">
     <p class="one-h">One thing</p>
     <p class="one"><mark>Answer 2 questions, then <span class="verb">Send results</span> (top right).</mark></p>
-    <ol class="next">
-      <li><div><b><a href="#round-2-pick">Which option should we ship?</a></b><span>B recommended</span></div></li>
-      <li><div><b><a href="#round-2-ship">Ship it this week?</a></b><span>Yes recommended</span></div></li>
-    </ol>
   </div>
 
   <nav class="toc"><a href="#round-2-pick">Finalists</a><a href="#round-2-ship">Ship it?</a><a href="#round-2-compare">Compare</a><button class="copy-all" type="button">Copy results</button></nav>
@@ -351,6 +388,44 @@ nav.toc .pill{position:absolute;top:10px;left:0;height:31px;border-radius:999px;
   </section>
   </div>
 </div>
+<script>
+/* Answers already sent: collect-answers.py writes them into script#prism-picks, per round. Those questions show as decided: the picked cards
+   framed, no Pick buttons, the answer in words above them. Questions an older round left open close too, so nothing old looks like it waits. */
+(() => {
+  let sent = {};
+  try { sent = JSON.parse(document.getElementById("prism-picks")?.textContent || "{}"); } catch {}
+  const rounds = [...document.querySelectorAll(".round[id]")];
+  for (const root of rounds.length ? rounds : [document]) {
+    const r = sent[root.id || "page"] || (root.id === "round-1" && sent.page) || {}; // a lone page is "page" until round 2 wraps it
+    const got = new Map((r.answers || []).map((a) => [a.q, a])), gs = [...root.querySelectorAll(".opts[data-q]")];
+    for (const g of gs) {
+      const a = got.get(g.dataset.q);
+      if (!a && (!rounds.length || root === rounds[0])) continue; // still open
+      g.removeAttribute("data-q");
+      for (const o of g.querySelectorAll(".opt")) {
+        const row = o.closest(".row[data-row]");
+        o.classList.toggle("on", !!a?.keys?.includes(row ? `${row.dataset.row}: ${o.dataset.key}` : o.dataset.key));
+        o.querySelector(".pick")?.remove();
+      }
+      for (const row of g.querySelectorAll(".row[data-row]")) { // the open question's script lays rows out; a closed one gets the same two columns
+        const h = Object.assign(document.createElement("div"), { className: "row-h" }), t = Object.assign(document.createElement("div"), { className: "row-t" });
+        h.append(Object.assign(document.createElement("b"), { textContent: row.dataset.row }));
+        t.append(...row.children);
+        row.append(h, t);
+      }
+      const p = Object.assign(document.createElement("p"), { className: a ? "said" : "said none", innerHTML: "<b></b><span></span>" });
+      p.firstChild.textContent = a?.a ? `Decided: ${a.a}` : a ? "Answered in a note" : "No answer";
+      p.lastChild.textContent = a?.note || "";
+      g.before(p);
+    }
+    const one = root.querySelector(".cta .one"), named = [...got.values()].map((a) => a.a).filter(Boolean);
+    if (gs.length && got.size && one?.querySelector(".verb") && !root.querySelector(".opts[data-q]")) { // "Answer 2 questions, then Send results" is done
+      one.querySelector("mark").textContent = named.length && named.length < 4 ? `Decided: ${named.join(", ")}` : `Sent: ${got.size} answers, below`;
+      root.querySelector(".cta .next")?.remove();
+    }
+  }
+})();
+</script>
 <script>
 /* Tables: every <table> (and .mx matrix) gets a horizontal scroller for narrow screens; every <table> gets click-to-sort headers.
    Add data-filter to a <table> for a filter box, a Clear button and a row count; mark filterable columns with <th data-facet>.
@@ -487,13 +562,15 @@ document.addEventListener("click", (e) => {
   for (const s of document.querySelectorAll("section[id]")) io.observe(s);
 })();
 /* Rounds (see nav.rounds in the CSS): show the round that holds the URL's #id, else the first (newest). Tab links and any in-page
-   jump into another round switch to it, so page.html#round-2 or #round-2-compare opens straight on that round. */
+   jump into another round switch to it, so page.html#round-2 or #round-2-compare opens straight on that round. With a wall (#decided)
+   the page opens on it, unless the newest round has a question waiting. */
 (() => {
   const rounds = [...document.querySelectorAll(".round[id]")];
   if (!rounds.length) return;
   const show = () => {
     const t = document.getElementById(decodeURIComponent(location.hash.slice(1)));
-    const th = t?.closest(".round") || rounds[0];
+    const wall = document.querySelector("#decided");
+    const th = t?.closest(".round") || (wall && !rounds[0].querySelector(".opts[data-q]") ? wall : rounds[0]);
     const moved = th.hidden;
     for (const x of rounds) x.hidden = x !== th;
     for (const a of document.querySelectorAll("nav.rounds a")) a.classList.toggle("on", a.hash === `#${th.id}`);
@@ -556,12 +633,13 @@ if (location.protocol.startsWith("http")) (() => {
 /* Answers: every .opts[data-q] is one question (add data-multi to allow several picks); its .opt[data-key][data-name] cards have Pick buttons.
    data-rows instead: .row[data-row] groups of small .opt tiles, one pick per row (approve a set item by item), plus a Redo tile and a note per row.
    Each question gets a note box (multi-select ones also a Select all bar), and the last one is followed by a general note, "Anything else?".
-   A docked step list (the wizard) tracks them, and focus dims every question but the one on screen. The Copy results button in the sticky nav copies every answer as one block to paste back in the chat.
+   With two or more questions one shows at a time, and a docked step list (the wizard) tracks them. The Copy results button in the sticky nav copies every answer as one block to paste back in the chat.
    Served by scripts/collect-answers.py (it answers GET /__prism), it becomes Send results: one click posts the answers to the waiting
    agent, nothing to paste; the tab stays and reloads itself when the next round lands. Answers are remembered per page. */
 (() => {
   const qs = [...document.querySelectorAll(".opts[data-q]")];
   const btn = document.querySelector(".copy-all");
+  if (!qs.length) document.querySelectorAll(".copy-all").forEach((b) => b.remove()); // everything is answered
   if (!qs.length || !btn) return;
   const round = document.querySelector(".round[id]")?.id; // per round: a new round starts blank
   const store = `answers:${location.pathname}${round ? `#${round}` : ""}`;
@@ -728,12 +806,36 @@ if (location.protocol.startsWith("http")) (() => {
       bars.set(g, bar);
     }
   }
-  /* Next question: a button under each question's note box jumps to the next question. The last question has none: under it sits
-     the general note, "Anything else? (optional)", skippable, then the button that sends (or copies) the results. */
-  const smooth = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
+  /* One question per screen: show(i) hides every question but i. The header and the One thing show with the first, the general note
+     ("Anything else?") and the button that sends (or copies) with the last. */
+  const last = qs.length - 1, calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const spot = (g) => { const s = g.closest("section"); return s && s.querySelector(".opts[data-q]") === g ? s : g; }; // a question's section, when it leads it
-  const go = (g) => spot(g).scrollIntoView({ behavior: smooth() });
-  const block = (g) => { const s = g.closest("section"); return s && s.querySelectorAll(".opts[data-q]").length === 1 ? s : g; }; // what focus dims
+  const lone = (g) => { const s = g.closest("section"); return s && s.querySelectorAll(".opts[data-q]").length === 1 ? s : null; };
+  const parts = (g) => { // what belongs to a question that shares its section: its bar, cards, note, step bar, and the lines that introduce it
+    if (lone(g)) return [];
+    const up = [], s = g.closest("section");
+    for (let e = (bars.get(g) || g).previousElementSibling; e && !e.matches(".q-nav,.qnote,.pics,.dh,h1,h2,header,.cta,nav"); e = e.previousElementSibling) up.push(e);
+    const leads = !s || s.querySelector(".opts[data-q]") === g; // above the section's first question only an h3 and what follows it is the question's own
+    return [bars.get(g), g, notes.get(g), foots.get(g), ...up.slice(0, leads ? up.findIndex((e) => e.matches("h3")) + 1 : up.length)].filter(Boolean);
+  };
+  let scr = 0, gen = false; // the question on screen; whether the reader is in the general note
+  const show = (i) => {
+    scr = i;
+    gen = false;
+    const mine = qs[i].closest("section");
+    for (const s of new Set(qs.map((g) => g.closest("section")))) s?.classList.toggle("off", s !== mine);
+    qs.forEach((g, j) => { for (const el of parts(g)) el.classList.toggle("off", j !== i); });
+    for (const el of (document.querySelector(".round[id]") || document.querySelector(".wrap") || document.body).children) if (el.matches("header,.cta,.stats")) el.classList.toggle("off", i > 0);
+    gbox.classList.toggle("off", i !== last);
+    track();
+  };
+  const go = (g) => {
+    show(qs.indexOf(g));
+    spot(g).scrollIntoView();
+    spot(g).tabIndex = -1; // the button that was clicked is hidden now: focus follows to the new question
+    spot(g).focus({ preventScroll: true });
+    if (!calm) spot(g).animate([{ opacity: 0, transform: "translateY(10px)" }, {}], { duration: 240, easing: "cubic-bezier(.16,1,.3,1)" });
+  };
   const tname = (o) => (o.querySelector(".opt-h b")?.textContent || o.dataset.name || o.dataset.key).trim();
   const row = (r, full) => { // "Geek: Try 1", with its note when full
     const o = r.querySelector(".opt.on"), n = said(rnotes.get(r));
@@ -743,28 +845,36 @@ if (location.protocol.startsWith("http")) (() => {
     : picks(g).map((o) => (o.dataset.name ? `${o.dataset.key} (${o.dataset.name})` : o.dataset.key)));
   const named = (g) => (rowsOf(g).length ? rowsOf(g).filter((r) => r.querySelector(".opt.on")).map((r) => row(r)) : picks(g).map(tname)).join(", ");
   const plane = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 1.5 7 9M14.5 1.5 10 14.5 7 9 1.5 6z"/></svg>';
-  const arrow = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10M3.5 8.5 8 13l4.5-4.5"/></svg>';
+  const arrow = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M8.5 3.5 13 8l-4.5 4.5"/></svg>';
   const kbd = `<kbd>${/Mac|iP/.test(navigator.platform) ? "\u2318" : "Ctrl "}\u21b5</kbd>`; // the keyboard path, see Cmd+Enter below
   const gbox = Object.assign(document.createElement("div"), { className: "gnote" });
   gbox.innerHTML = '<label for="gnote">Anything else? <span>(optional)</span></label><p>A note on the whole page, sent with your answers. Skip it if there is nothing to add.</p>';
   const general = noteBox(saved.__page?.note, "Anything else? A note on the whole page", "Add a general note or paste images (optional)");
   general.id = "gnote";
-  const toGeneral = () => { gbox.scrollIntoView({ behavior: smooth(), block: "center" }); general.focus({ preventScroll: true }); };
+  const toGeneral = () => { if (scr !== last) show(last); gbox.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "center" }); general.focus({ preventScroll: true }); };
+  const fin = Object.assign(document.createElement("button"), { className: "next-q send", type: "button" });
+  fin.addEventListener("click", () => btn.click());
+  gbox.append(general);
+  const foots = new Map(); // question -> its step bar: Back, "2 of 4", then Next question (Send results on the last)
   const nexts = qs.map((g, i) => {
-    const n = qs[i + 1];
-    if (!n) return null; // the last question goes straight on to the optional general note and Send results
+    const n = qs[i + 1], foot = Object.assign(document.createElement("div"), { className: "q-nav" });
+    if (i) {
+      const back = Object.assign(document.createElement("button"), { className: "next-q back-q", type: "button", textContent: "Back" });
+      back.addEventListener("click", () => go(qs[i - 1]));
+      foot.append(back);
+    }
+    if (last) foot.append(Object.assign(document.createElement("span"), { textContent: `${i + 1} of ${qs.length}` }));
+    foots.set(g, foot);
+    notes.get(g).after(foot);
+    if (!n) { foot.before(gbox); foot.append(fin); return null; }
     const b = Object.assign(document.createElement("button"), { className: "next-q", type: "button" });
     b.innerHTML = `Next question ${arrow}${kbd}`;
     b.setAttribute("aria-label", `Next question: ${n.dataset.q}`);
     b.addEventListener("click", () => go(n));
-    notes.get(g).after(b);
+    foot.append(b);
     return b;
   });
-  const fin = Object.assign(document.createElement("button"), { className: "next-q send", type: "button" });
-  fin.addEventListener("click", () => btn.click());
-  gbox.append(general, fin);
-  notes.get(qs.at(-1)).after(gbox);
-  /* Question wizard (see .wiz in the CSS): one step per question plus the general note, kept current by label() and on scroll. */
+  /* Question wizard (see .wiz in the CSS): one step per question plus the general note, kept current by label() and show(). */
   const wiz = Object.assign(document.createElement("nav"), { className: "wiz" });
   wiz.setAttribute("aria-label", "Questions");
   wiz.innerHTML = '<p class="wiz-h"><span class="wq">Questions</span><span class="wn"></span></p><ol></ol>';
@@ -781,21 +891,18 @@ if (location.protocol.startsWith("http")) (() => {
   const gstep = step("Anything else? (optional)", "", toGeneral);
   gstep.classList.add("extra");
   document.body.append(wiz);
-  let at = 0; // the step on screen: a question index, or qs.length for the general note
-  const track = () => {
-    let cur = 0;
-    qs.forEach((g, i) => { if (spot(g).getBoundingClientRect().top < innerHeight / 2) cur = i; });
-    const gt = gbox.getBoundingClientRect().top, end = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
-    if (gt < innerHeight / 2 || (end && gt < innerHeight)) cur = qs.length; // at the page end the general note may sit low
-    [...steps, gstep].forEach((li, i) => {
-      li.classList.toggle("on", i === cur);
-      if (i === cur) li.firstChild.setAttribute("aria-current", "step"); else li.firstChild.removeAttribute("aria-current");
-    });
-    const inside = spot(qs[0]).getBoundingClientRect().top < innerHeight / 2; // focus starts once you reach the questions
-    [...qs.map(block), gbox].forEach((el, i) => el.classList.toggle("away", inside && i !== cur));
-    at = inside ? cur : -1; // above the questions, the first Cmd+Enter goes to question 1
+  const track = () => [...steps, gstep].forEach((li, i) => {
+    const on = i === (gen ? qs.length : scr);
+    li.classList.toggle("on", on);
+    if (on) li.firstChild.setAttribute("aria-current", "step"); else li.firstChild.removeAttribute("aria-current");
+  });
+  document.addEventListener("focusin", (e) => { gen = gbox.contains(e.target); track(); });
+  /* A link or URL to a question (page.html#round-2-ship) shows that question first. */
+  const holds = (hash) => {
+    const t = document.getElementById(decodeURIComponent(hash.slice(1)));
+    return !t || t.matches(".round") ? -1 : qs.findIndex((g) => (lone(g) || g).contains(t) || t.contains(g));
   };
-  addEventListener("scroll", track, { passive: true });
+  document.addEventListener("click", (e) => { const a = e.target.closest?.('a[href^="#"]'), i = a ? holds(a.hash) : -1; if (i >= 0 && i !== scr) show(i); }, true);
   const text = () => [
     `Answers from "${title}" (${decodeURIComponent(location.pathname)})`,
     ...qs.map((g, i) => `${i + 1}. ${g.dataset.q}: ${answer(g).join(", ") || "no answer"}${said(notes.get(g)) ? `. Note: ${said(notes.get(g))}` : ""}`),
@@ -816,14 +923,15 @@ if (location.protocol.startsWith("http")) (() => {
     sure.querySelector(".sb-go").innerHTML = verb() + (live ? plane : "") + kbd;
     sure.showModal();
   };
-  const owner = (el) => qs.findLastIndex((g) => g === el || g.contains(el) || g.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
   addEventListener("keydown", (e) => {
     if (e.key !== "Enter" || !(e.metaKey || e.ctrlKey)) return;
     e.preventDefault();
     if (sure.open) return sure.querySelector(".sb-go").click();
-    const el = document.activeElement, i = gbox.contains(el) ? qs.length : el && el !== document.body ? owner(el) : at;
+    const on = spot(qs[0]), el = document.activeElement; // still above the questions: the first Cmd+Enter goes to question 1
+    const reached = scr || done(qs[0]) || on.contains(el) || on.getBoundingClientRect().top < innerHeight / 2;
+    const i = gen ? qs.length : reached ? scr : -1;
     if (i >= qs.length) return confirmSend();
-    if (i === qs.length - 1) return toGeneral();
+    if (i === last) return toGeneral();
     const n = qs[i + 1];
     go(n);
     (n.querySelector(".opt.on .pick") || n.querySelector(".pick"))?.focus({ preventScroll: true });
@@ -837,7 +945,8 @@ if (location.protocol.startsWith("http")) (() => {
     if (live) {
       const b64 = (f) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result.split(",")[1]); r.readAsDataURL(f); });
       const images = await Promise.all([...pics.values()].flat().map(async (p) => ({ name: p.name, data: await b64(p.file) })));
-      const body = JSON.stringify({ text: t, images }); // the server saves images to a temp folder and puts their paths in the text
+      const answers = qs.map((g) => ({ q: g.dataset.q, a: rowsOf(g).length ? answer(g).join("; ") : named(g), keys: picks(g).map(id), note: said(notes.get(g)) }));
+      const body = JSON.stringify({ text: t, images, round, answers, note: said(general) }); // the server saves images to a temp folder, puts their paths in the text, and writes the answers into the page
       live = await fetch("/__prism", { method: "POST", headers: { "Content-Type": "application/json" }, body }).then((r) => r.ok, () => false);
       if (live) {
         live = false; // the server exits after one answer; later clicks copy, and the next round reloads this tab
@@ -883,8 +992,16 @@ if (location.protocol.startsWith("http")) (() => {
     close.hidden = false;
     if (m) m.animate(close, { opacity: [0, 1], x: [-12, 0], scale: [0.9, 1] }, { type: "spring", bounce: 0.35, duration: 0.5 });
   };
+  const wall = document.getElementById("decided"); // the wall says what waits
+  if (wall && round !== "decided") {
+    const a = Object.assign(document.createElement("a"), { className: "open-now", href: `#${round}`, innerHTML: "<small>Waiting for you</small><b></b>" });
+    a.lastChild.textContent = qs[0].dataset.q;
+    (wall.querySelector("header") || wall).after(a);
+  }
   label();
-  track();
+  const from = holds(location.hash);
+  show(Math.max(0, from));
+  if (from > 0) spot(qs[from]).scrollIntoView();
   if (location.protocol !== "file:") fetch("/__prism").then((r) => { live = r.status === 204; label(); }, () => {});
 })();
 </script>

@@ -27,7 +27,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   await page.goto(url);
   await page.waitForTimeout(400);
-  const sw = await page.evaluate(() => document.documentElement.scrollWidth);
+  let sw = await page.evaluate(() => document.documentElement.scrollWidth);
   // Goldfish budget on prism pages (they have a .cta): exactly one One thing, and short lines above the fold.
   if (w > 500) errors.push(...await page.evaluate(() => {
     if (!document.querySelector(".cta")) return [];
@@ -35,7 +35,21 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     const own = (sel, root = document) => [...root.querySelectorAll(sel)].filter((el) => !el.closest(".preview")); // previews show the product, not the page
     const out = [];
     const rounds = [...document.querySelectorAll(".round[id]")]; // rounds as tabs: one One thing per round
+    const raw = (m) => document.querySelector(`meta[name="${m}"]`)?.content.trim();
+    if (["Topic", ""].includes(raw("report-topic"))) out.push('meta: report-topic is still the template\'s "Topic"; reuse a topic of this folder, or name the thread');
+    if (["Theme", ""].includes(raw("report-theme"))) out.push('meta: report-theme is still the template\'s "Theme"; reports-index.py prints the ones in use');
+    if (["What is true now", ""].includes(raw("report-now"))) out.push("meta: report-now is still the template's; say what is true now, or drop the tag");
+    if ((raw("report-now") || "").split(/\s+/).length > 9) out.push("meta: report-now is over 9 words");
+    if (/^(report|decision) title$|\(title\)\s*$/i.test(document.title.trim())) out.push(`meta: the <title> "${document.title}" is the template's`);
     for (const root of rounds.length ? rounds : [document]) {
+      if (root.id === "decided") continue; // the wall: tiles only
+      if (own(".stat", root).length > 2) out.push(`numbers: ${own(".stat", root).length} stat cards; keep a number only when it changes the move (2 at most)`);
+      if (!document.querySelector(".opts")) { // a report: what shows before anything is unfolded. Pictures, charts and tables do not count as words
+        const w = document.createTreeWalker(root === document ? document.body : root, NodeFilter.SHOW_TEXT, (t) => (t.parentElement.closest("details:not([open])>:not(summary),nav,svg,table,.mx,.panel,.preview,.tip,.report-back,script,style") ? 2 : 1));
+        let open = 0;
+        while (w.nextNode()) open += w.currentNode.textContent.split(/\s+/).filter((x) => /[\p{L}\p{N}]/u.test(x)).length;
+        if (open > 150) out.push(`budget: ${open} words show before anything is unfolded, cap 150; fold what the move does not need, or cut it`);
+      }
       const n = own(".cta .one", root).length;
       if (n !== 1) out.push(`budget: ${root === document ? "the page" : `round #${root.id}`} needs exactly one .cta p.one (the One thing), found ${n}`);
       if (own(".cta .next li", root).length === 1 && root.querySelectorAll(".opts[data-q]").length === 1) out.push("budget: one question needs no step list; put the question in the One thing (\"Ship it Friday? Pick, then Send results.\")");
@@ -43,7 +57,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     if (rounds.length && document.querySelectorAll("nav.rounds a").length !== rounds.length) out.push("tabs: nav.rounds needs one link per div.round");
     if (rounds.length === 1) out.push("tabs: one round needs no tabs, drop nav.rounds and its div.round wrapper");
     for (const t of rounds.slice(1)) if (t.querySelector(".opts[data-q]")) out.push(`tabs: questions live on the first (newest) round only, found some in #${t.id}`);
-    for (const [sel, cap] of [[".one", 15], [".lede", 25], [".next li", 14], [".thesis", 20]])
+    for (const [sel, cap] of [[".one", 15], [".lede", 15], [".next li", 14], [".thesis", 20], [".opt>p", 20], [".pc li", 10], ["nav.rounds b", 9]])
       for (const el of own(sel)) if (words(el) > cap) out.push(`budget: ${sel} has ${words(el)} words, cap ${cap}: "${el.textContent.trim().slice(0, 70)}"`);
     // An option's visual sits in its own card: a figure captioned with an option's name, outside the cards, splits the pick from what it picks.
     for (const g of document.querySelectorAll(".opts[data-q]")) {
@@ -58,6 +72,11 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   const name = basename(file, ".html") === "index" ? basename(dirname(resolve(file))) : basename(file, ".html"); // folder pages: name after the folder
   const shot = resolve(out, `${name}-${w}.png`);
   await page.screenshot({ path: shot, fullPage: true });
+  if (await page.locator(".off").count()) { // one question per screen: print shows them all, so measure and shoot that too
+    await page.emulateMedia({ media: "print" });
+    sw = Math.max(sw, await page.evaluate(() => document.documentElement.scrollWidth));
+    await page.screenshot({ path: resolve(out, `${name}-${w}-all.png`), fullPage: true });
+  }
   const ok = sw <= w && errors.length === 0;
   failed ||= !ok;
   console.log(`${ok ? "ok  " : "FAIL"} ${w}px scrollWidth=${sw} errors=${errors.length} ${shot}`);
