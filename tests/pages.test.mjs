@@ -1,8 +1,8 @@
 // Uses the pages like a reader, in a real browser: picks, side by side, a pasted picture, Send, reopen, folds, sorting, hover help.
 // Run from a folder where @playwright/test resolves: node <repo>/tests/pages.test.mjs
 import { createRequire } from "node:module";
-import { spawn } from "node:child_process";
-import { copyFileSync, mkdtempSync, readFileSync, existsSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import { copyFileSync, mkdtempSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -49,4 +49,10 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   assert.equal(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0); assert.deepEqual(errors, []);
   await p.close();
 }
-await b.close(); console.log("ok");
+await b.close();
+// the checker: an old page may leave out model, effort and the time, a new one may not keep the placeholders
+const old = join(dir, "old.html"), check = () => spawnSync("node", [join(root, "scripts/check-report.mjs"), old, dir], { encoding: "utf8" });
+let src = readFileSync(join(root, "templates/daylight-report.html"), "utf8").replace("Report title", "Hosting").replace('"Theme"', '"Money"').replace('"Topic"', '"Hosting"').replace('"What is true now"', '"Two terms left"').replace("YYYY-MM-DD HH:MM", "2026-01-02");
+writeFileSync(old, src); assert.match(check().stdout, /report-model[^]*report-effort/);
+writeFileSync(old, src.replace(/<meta name="report-(model|effort)".*\n/g, "")); const r = check(); assert.equal(r.status, 0, r.stdout);
+console.log("ok");

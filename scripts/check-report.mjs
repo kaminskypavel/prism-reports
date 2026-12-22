@@ -43,9 +43,9 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     if ((raw("report-now") || "").split(/\s+/).length > 9) out.push("meta: report-now is over 9 words");
     if (/^(report|decision) title$|\(title\)\s*$/i.test(document.title.trim())) out.push(`meta: the <title> "${document.title}" is the template's`);
     if (document.querySelector(".poster") || D) {
-      if (!/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(raw("report-date") || "")) out.push("meta: report-date needs the real date and time, YYYY-MM-DD HH:MM");
-      if (["Model name", "", undefined].includes(raw("report-model"))) out.push("meta: report-model needs the model that wrote the page");
-      if (["effort", "", undefined].includes(raw("report-effort"))) out.push("meta: report-effort needs the effort level (echo $CLAUDE_EFFORT)");
+      if (!/^\d{4}-\d\d-\d\d( \d\d:\d\d)?$/.test(raw("report-date") || "")) out.push("meta: report-date needs the real date and time, YYYY-MM-DD HH:MM");
+      if (["Model name", ""].includes(raw("report-model"))) out.push("meta: report-model needs the model that wrote the page; drop the tag on an old page when nobody knows");
+      if (["effort", ""].includes(raw("report-effort"))) out.push("meta: report-effort needs the effort level (echo $CLAUDE_EFFORT); drop the tag on an old page when nobody knows");
     }
     if (D) {
       const n = (t) => String(t ?? "").split(/\s+/).filter((x) => /[\p{L}\p{N}]/u.test(x)).length, over = (what, t, cap) => { if (n(t) > cap) out.push(`budget: ${what} has ${n(t)} words, cap ${cap}: "${String(t).slice(0, 70)}"`); };
