@@ -69,6 +69,15 @@ def meta(src: str, name: str) -> str | None:
     return html.unescape(m.group(1)) if m else None
 
 
+FORMAT = meta((Path(__file__).resolve().parent.parent / "templates/decision-page.html").read_text(), "report-prism")
+
+
+def old_format(src: str) -> bool:
+    """A page made from a prism template (they all define --accent-tint, or carry the tag) in an earlier format. Mockups do not count."""
+    v = meta(src, "report-prism")
+    return v != FORMAT and (v is not None or "--accent-tint" in src)
+
+
 def set_head_meta(src: str, name: str, value: str) -> str:
     """Replace the meta tag's content, or add the tag to <head>."""
     pat = re.compile(rf'(<meta\s+name="{name}"\s+content=")[^"]*(")|(<meta\s+content=")[^"]*("\s+name="{name}")', re.I)
@@ -224,6 +233,15 @@ def newest_round(src: str) -> tuple[str, str]:
     return (at[0][1], body[at[0][0] : at[1][0] if len(at) > 1 else None]) if at else ("page", body)
 
 
+def page_data(src: str) -> dict:
+    """The data block of a decision page (script#page), {} on any other page."""
+    m = re.search(r'<script type="application/json" id="page">(.*?)</script>', src, re.S)
+    try:
+        return json.loads(m.group(1)) if m else {}
+    except ValueError:
+        return {}
+
+
 def git(root: Path, *a: str) -> str | None:
     r = subprocess.run(["git", "-C", str(root), *a], capture_output=True, text=True)
     return r.stdout.strip() if r.returncode == 0 else None
@@ -267,6 +285,12 @@ def scan(root: Path) -> list[dict]:
         t = re.search(r"<title>(.*?)</title>", src, re.S | re.I) or re.search(r"<h1[^>]*>(.*?)</h1>", src, re.S | re.I)
         nav = re.search(r'<nav class="rounds"[^>]*>(.*?)</nav>', src, re.S)  # rounds as tabs: link each (page.html#round-2)
         rid, body = newest_round(src)
+        data = page_data(src)  # a decision page keeps its questions and pictures in one data block
+        if data:
+            rid, qs = data.get("round") or "page", data.get("questions") or []
+            pics = [i for x in qs for o in x.get("opts") or [] for i in [o.get("img") or []]] + [[i[0] for i in r.get("img") or []] for g in data.get("decided") or [] for r in g["rounds"]]
+            flat = [x for i in pics for x in ([i] if isinstance(i, str) else i)]
+            body = "".join(f'<img src="{html.escape(x)}">' for x in flat) + "".join(f'<i data-q="{html.escape(x["q"])}"></i>' for x in qs)
         lede, one = (re.search(rf'<p class="{c}"[^>]*>(.*?)</p>', body, re.S) for c in ("lede", "one"))
         picks = re.search(r'<script type="application/json" id="prism-picks">(.*?)</script>', src, re.S)
         try:
@@ -280,10 +304,10 @@ def scan(root: Path) -> list[dict]:
         img, cut = cover_of(src, body, f)
         here = Path(rel).parent
         rows.append({
-            "u": rel, "t": text(t.group(1)) if t else f.stem, "d": meta(src, "report-date") or "", "a": text(lede.group(1)) if lede else "",
+            "u": rel, "t": text(t.group(1)) if t else f.stem, "d": meta(src, "report-date") or "", "a": text(lede.group(1)) if lede else said(src, "report-now") if data else "",
             "topic": said(src, "report-topic") or "Unsorted", "theme": said(src, "report-theme"), "now": said(src, "report-now"),
             "c": (here / img).as_posix() if img else "", "cut": cut, "q": ask,
-            "s": "Open" if ask else built or ("Decided" if decided or any(sent.values()) else "Answered" if sent else ""),
+            "s": "Open" if ask else built or ("Decided" if decided or any(sent.values()) or (data and not asked) else "Answered" if sent else ""),
             "tabs": [[h, text(x)] for h, x in re.findall(r'<a[^>]*href="(#[^"]+)"[^>]*>(.*?)</a>', nav.group(1), re.S)][:6] if nav else [],  # the newest ones; the page lists the rest
         })
     return rows
@@ -390,7 +414,7 @@ def main() -> None:
         href = "../index.html" if "/" in rel else "index.html"
         link = BACK.format(href=href, place=place, label=html.escape(index_title.lower()))
         old = re.search(r'<a\s[^>]*class="report-back"[^>]*>.*?</a>', src, re.S)
-        wrap = re.search(r'<div\s+class="wrap"[^>]*>', src) if 'class="cta"' in src else None
+        wrap = re.search(r'<div\s+class="wrap"[^>]*>', src) if 'class="cta"' in src and 'class="poster"' not in src else None
         if wrap:
             # A prism page: the link sits first in the content column, so it lines up with the page like the index's own link.
             # An existing link keeps its look (Midnight's is white) and only moves.
@@ -401,6 +425,11 @@ def main() -> None:
                     src = src[: old.start()] + src[old.end() :].removeprefix("\n")
                 wrap = re.search(r'<div\s+class="wrap"[^>]*>', src)
                 src = src[: wrap.end()] + "\n  " + link + src[wrap.end() :]
+                changed = True
+        elif old and ('class="poster"' in src or page_data(src)):  # the page draws its own back arrow: only the target and the name change
+            mine = f'<a class="report-back" href="{href}">All {html.escape(index_title.lower())}</a>'
+            if old.group(0) != mine:
+                src = src[: old.start()] + mine + src[old.end() :]
                 changed = True
         elif old and f'href="{href}"' not in old.group(0):
             src = src[: old.start()] + link + src[old.end() :]
@@ -425,6 +454,9 @@ def main() -> None:
     if bare:
         used = sorted({r["theme"] for r in rows if r["theme"]})
         print(f'{len(bare)} without report-theme ({", ".join(bare[:3])}{"..." if len(bare) > 3 else ""}). Themes in use: {", ".join(used) or "none yet, pick 4 to 8 for the project"}')
+    old = [f.name for f in files if old_format(f.read_text(errors="ignore"))]
+    if old and not (root / ".prism-keep-old").exists() and not (hub and (hub / ".prism-keep-old").exists()):
+        print(f"{len(old)} of {len(files)} pages are in an older prism format ({', '.join(old[-3:])}{'...' if len(old) > 3 else ''}). Offer the user, once per session: rewrite them with /prism-reports:fix-report")
     if hub:
         build_hub(hub)
 

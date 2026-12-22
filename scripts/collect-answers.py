@@ -146,8 +146,10 @@ def close_page(d):
 
 
 if args.chat:
-    first = re.search(r'<div class="round" id="([^"]+)"', re.sub(r"<!--.*?-->", "", page.read_text(encoding="utf-8"), flags=re.S))
-    close_page({"round": first and first.group(1), "answers": [{"q": q, "a": a} for q, a in json.loads(args.chat).items()]})
+    src = page.read_text(encoding="utf-8")
+    data = re.search(r'<script type="application/json" id="page">(.*?)</script>', src, re.S)
+    first = re.search(r'<div class="round" id="([^"]+)"', re.sub(r"<!--.*?-->", "", src, flags=re.S))  # pages from before 0.4
+    close_page({"round": json.loads(data.group(1)).get("round") if data else first and first.group(1), "answers": [{"q": q, "a": a} for q, a in json.loads(args.chat).items()]})
     sys.exit()
 
 

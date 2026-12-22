@@ -23,28 +23,26 @@ grep -q "diagram-design" "$root/hooks/always.md" || fail "diagram rule missing"
 grep -q '"name": "diagram-design"' "$root/.claude-plugin/marketplace.json" || fail "diagram-design dependency missing"
 [ -f "$root/skills/fix-report/SKILL.md" ] || fail "fix-report skill missing"
 grep -q "fix-report/SKILL.md" "$root/skills/prune/SKILL.md" || fail "prune command missing or not wired to fix-report"
-for t in daylight-report midnight-report decision-page; do grep -q 'a.target = "_blank"' "$root/templates/$t.html" || fail "$t links do not open in a new tab"; done
-for t in daylight-report midnight-report decision-page; do grep -q "data-tip" "$root/templates/$t.html" || fail "$t has no hover help"; done
-grep -q "copy-all" "$root/templates/decision-page.html" || fail "decision page has no Copy results button"
-grep -q "close-tab" "$root/templates/decision-page.html" || fail "decision page has no Close tab button"
-grep -q "done-toast" "$root/templates/decision-page.html" && fail "decision page still has the old Close tab toast"
 grep -q "One thing" "$root/hooks/always.md" || fail "one thing rule missing"
-for t in daylight-report midnight-report decision-page; do grep -q '<p class="one">' "$root/templates/$t.html" && grep -q '<mark>' "$root/templates/$t.html" || fail "$t has no One thing"; done
-grep -q "next-q" "$root/templates/decision-page.html" || fail "decision page has no Next question button"
 grep -q "collect-answers.py" "$root/hooks/always.md" || fail "send results rule missing"
 grep -q "python3 -m webbrowser" "$root/hooks/always.md" || fail "open-in-browser rule missing"
-grep -q "/__prism" "$root/templates/decision-page.html" || fail "decision page cannot send results"
-grep -q "copy-one" "$root/templates/decision-page.html" || fail "decision page has no Copy next to Send results"
-grep -q "data-rows" "$root/templates/decision-page.html" || fail "decision page has no row picks"
-grep -q "zoom-box" "$root/templates/decision-page.html" || fail "decision page images have no full size button"
-grep -q '".preview > \[data-w\]"' "$root/templates/decision-page.html" || fail "decision page previews do not fit their card"
-grep -q "row picks" "$root/hooks/always.md" || fail "row picks rule missing"
+grep -q "side by side" "$root/hooks/always.md" && grep -q "script#page" "$root/hooks/always.md" || fail "decision page rule missing"
+grep -q "report-model" "$root/hooks/always.md" || fail "made-by rule missing"
+for t in daylight-report midnight-report decision-page; do for x in 'report-theme' 'report-model' 'report-effort' '_blank' 'data-tip' '/__prism/stamp' 'data-tint'; do grep -q -- "$x" "$root/templates/$t.html" || fail "$t lost $x"; done; done
+sed 's/<html lang="en" class="dark"/<html lang="en"/' "$root/templates/midnight-report.html" | cmp -s - "$root/templates/daylight-report.html" || fail "midnight is not daylight with class=dark"
+for x in 'id="page"' 'Close tab' 'data-side' 'Copy results' 'prism-picks' 'Decided so far' 'Anything else?'; do grep -q "$x" "$root/templates/decision-page.html" || fail "decision page lost $x"; done
 python3 "$root/scripts/collect-answers.py" -h >/dev/null || fail "collect-answers.py broken"
-for t in daylight-report midnight-report decision-page; do grep -q "history.replaceState" "$root/templates/$t.html" || fail "$t in-page jumps add history (blocks Close tab)"; done
-for t in daylight-report midnight-report decision-page; do awk '/<div class="wrap">/{getline n; if (n !~ /report-back/) exit 1; exit 0}' "$root/templates/$t.html" || fail "$t back link is outside the content column"; done
-grep -q "budget:" "$root/scripts/check-report.mjs" || fail "check-report has no word budget"
-grep -q "split:" "$root/scripts/check-report.mjs" || fail "check-report does not catch previews split from their options"
-for t in daylight-report midnight-report decision-page; do grep -q "Facelift motion" "$root/templates/$t.html" || fail "$t has no facelift motion script"; done
+
+# a repo with pages in an older format gets one offer to rewrite them; current pages, mockups and a "no" do not
+rp=$(mktemp -d); mkdir -p "$rp/docs/reports"; cp "$root/templates/daylight-report.html" "$rp/docs/reports/new.html"; echo '<p class="cta">mockup</p>' > "$rp/docs/reports/mock.html"
+offer() { CLAUDE_PROJECT_DIR="$rp" run | grep -o "has [0-9]* pages in an older" || true; }
+[ -z "$(offer)" ] || fail "offers a rewrite of current pages"
+echo '<style>:root{--accent-tint:#eee}</style>' > "$rp/docs/reports/old page.html"
+[ "$(offer)" = "has 1 pages in an older" ] || fail "does not offer to rewrite older pages"
+CLAUDE_PROJECT_DIR="$rp" PLUGIN_ROOT="$root" sh "$root/hooks/prism-activate.sh" --agy | grep -q "older prism format" || fail "agy mode has no rewrite offer"
+python3 "$root/scripts/reports-index.py" "$rp/docs/reports" | grep -q "1 of 3 pages are in an older" || fail "index does not count older pages"
+touch "$rp/docs/.prism-keep-old"; [ -z "$(offer)" ] || fail "asks again after a no"
+rm -rf "$rp"
 
 # without CLAUDE_PLUGIN_ROOT it resolves its own install folder
 out2=$(sh "$root/hooks/prism-activate.sh")
@@ -112,22 +110,8 @@ PY
 # one topic, one page: rounds are tabs, a new topic is a new page; a tab that reloads itself, Send keeps the tab
 grep -q "One topic, one page" "$root/hooks/always.md" || fail "one page per topic rule missing"
 grep -q "A new topic is a new page" "$root/hooks/always.md" || fail "new topic rule missing"
-grep -hi "theme" "$root/hooks/always.md" "$root/skills/prism-reports/references/decisions-and-iterations.md" | grep -vq "report-theme" && fail "topic tabs (themes) are back"
-for t in daylight-report midnight-report decision-page; do grep -q "nav.rounds" "$root/templates/$t.html" && grep -q "/__prism/stamp" "$root/templates/$t.html" || fail "$t has no round tabs or live reload"; done
-grep -q 'class="round" id="round-1"' "$root/templates/decision-page.html" || fail "decision page demo does not show round tabs"
-for t in daylight-report midnight-report decision-page; do grep -q ".round nav.toc{display:none}" "$root/templates/$t.html" || fail "$t round tabs are not the one bar"; done
-grep -q 'document.querySelector("nav.rounds")' "$root/templates/decision-page.html" || fail "Send results does not move into the round tabs bar"
-grep -q 'const round = ' "$root/templates/decision-page.html" || fail "saved answers are not per round (old notes carry over)"
-grep -q "one question needs no step list" "$root/scripts/check-report.mjs" || fail "check-report does not flag a step that repeats the lone question"
-grep -q "next round loads here" "$root/templates/decision-page.html" || fail "Send results still closes the tab"
-grep -q "tabs:" "$root/scripts/check-report.mjs" || fail "check-report does not check chat tabs"
 grep -q 'class="tabs"' "$root/scripts/reports-index.py" || fail "index does not link chat tabs"
-for t in daylight-report midnight-report decision-page; do grep -q 'body:has(#decided) nav.rounds' "$root/templates/$t.html" && grep -q 'report-theme' "$root/templates/$t.html" || fail "$t has no wall or theme"; done
-grep -q 'id="decided"' "$root/hooks/always.md" || fail "wall rule missing"
 grep -q "prism-picks" "$root/hooks/always.md" || fail "picks-in-the-page rule missing"
-grep -q "prism-picks" "$root/templates/decision-page.html" || fail "decision page does not show sent answers as decided"
-grep -q "One question per screen" "$root/templates/decision-page.html" || fail "decision page shows every question at once"
-grep -q '.opt img{max-width:100%' "$root/templates/decision-page.html" || fail "an option picture outside .preview can overflow its card"
 for x in 'id="q2"' 'id="by"' 'id="ft"' 'id="fs"' 'data-c='; do grep -q "$x" "$root/scripts/reports-index.py" || fail "index table lost its search, group, filter or sort ($x)"; done
 grep -q "cap 150" "$root/scripts/check-report.mjs" || fail "check-report has no budget for the open part of a report"
 
@@ -166,6 +150,22 @@ page.write_text(re.sub(r"<script type=.application/json. id=.prism-picks.*?</scr
 out = subprocess.run([sys.executable, f"{S}/reports-index.py", str(docs)], check=True, capture_output=True, text=True).stdout
 t = json.loads(re.search(r"const T=(.*?),SPAN=", (docs / "index.html").read_text()).group(1))
 assert [x["n"] for x in t] == ["Brand", "Money"] and (t[0]["line"], t[0]["im"], t[0]["cut"]) == ("One logo", "b.webp", True) and "im" not in t[1] and "gone.webp" in out, (t, out)
+PY
+# a decision page is its data block: the index, --chat and the back link read it
+mkdir -p "$tmp/d"; sed 's/content="Theme"/content="Brand"/' "$root/templates/decision-page.html" > "$tmp/d/2026-01-04-signup.html"; sed 's/content="Theme"/content="Money"/' "$root/templates/daylight-report.html" > "$tmp/d/2026-01-05-host.html"
+python3 - "$root/scripts" "$tmp/d" <<'PY' || fail "the index or --chat does not read script#page"
+import json, pathlib, re, subprocess, sys
+S, d = sys.argv[1], pathlib.Path(sys.argv[2]); page = d / "2026-01-04-signup.html"
+def index():
+    subprocess.run([sys.executable, f"{S}/reports-index.py", str(d), "--title", "Designs", "--fixed"], check=True, capture_output=True)
+    t = json.loads(re.search(r"const T=(.*?),SPAN=", (d / "index.html").read_text()).group(1))
+    return {x["n"]: x["p"][0] for x in t}
+r = index(); assert len(r["Brand"]["q"]) == 3 and r["Brand"]["s"] == "Open", r
+assert r["Money"]["a"] == "Yes, once Dana confirms two terms." and not r["Money"]["q"], r
+for f in d.glob("2026*"): assert f.read_text().count('class="report-back" href="index.html">All designs<') == 1, f
+before = page.read_text(); index(); assert page.read_text() == before, "a second run changes the page"
+subprocess.run([sys.executable, f"{S}/collect-answers.py", str(page), "--chat", json.dumps({q: "A" for q in r["Brand"]["q"]})], check=True, capture_output=True)
+assert '{"round-2":' in page.read_text(); r = index(); assert r["Brand"]["s"] == "Decided" and not r["Brand"]["q"], r
 PY
 echo "<p>x</p>" > "$tmp/c.html"
 python3 - "$root/scripts/collect-answers.py" "$tmp/c.html" <<'PY' || fail "same port per page or handover broken"

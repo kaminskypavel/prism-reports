@@ -30,7 +30,8 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   let sw = await page.evaluate(() => document.documentElement.scrollWidth);
   // Goldfish budget on prism pages (they have a .cta): exactly one One thing, and short lines above the fold.
   if (w > 500) errors.push(...await page.evaluate(() => {
-    if (!document.querySelector(".cta")) return [];
+    const D = document.getElementById("page") && JSON.parse(document.getElementById("page").textContent); // a decision page
+    if (!D && !document.querySelector(".cta")) return [];
     const words = (el) => el.textContent.split(/\s+/).filter((x) => /[\p{L}\p{N}]/u.test(x)).length;
     const own = (sel, root = document) => [...root.querySelectorAll(sel)].filter((el) => !el.closest(".preview")); // previews show the product, not the page
     const out = [];
@@ -41,6 +42,26 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     if (["What is true now", ""].includes(raw("report-now"))) out.push("meta: report-now is still the template's; say what is true now, or drop the tag");
     if ((raw("report-now") || "").split(/\s+/).length > 9) out.push("meta: report-now is over 9 words");
     if (/^(report|decision) title$|\(title\)\s*$/i.test(document.title.trim())) out.push(`meta: the <title> "${document.title}" is the template's`);
+    if (document.querySelector(".poster") || D) {
+      if (!/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(raw("report-date") || "")) out.push("meta: report-date needs the real date and time, YYYY-MM-DD HH:MM");
+      if (["Model name", "", undefined].includes(raw("report-model"))) out.push("meta: report-model needs the model that wrote the page");
+      if (["effort", "", undefined].includes(raw("report-effort"))) out.push("meta: report-effort needs the effort level (echo $CLAUDE_EFFORT)");
+    }
+    if (D) {
+      const n = (t) => String(t ?? "").split(/\s+/).filter((x) => /[\p{L}\p{N}]/u.test(x)).length, over = (what, t, cap) => { if (n(t) > cap) out.push(`budget: ${what} has ${n(t)} words, cap ${cap}: "${String(t).slice(0, 70)}"`); };
+      const names = new Set();
+      if (!D.round) out.push('data: "round" is missing; sent answers are kept per round');
+      for (const q of D.questions || []) {
+        over("a question", q.q, 12);
+        if (names.has(q.q)) out.push(`data: two questions read "${q.q}"`); names.add(q.q);
+        if (!q.opts && !q.input && !q.long) out.push(`data: "${q.q}" has no opts, input or long`);
+        if (q.opts && [q.rec ?? []].flat().some((k) => !q.opts[k])) out.push(`data: "${q.q}" recommends an option that is not there`);
+        for (const o of q.opts || []) { over("an option name", o.n, 5); over("an option line", o.l, 14); for (const x of [o.up ?? [], o.down ?? []].flat()) over("a pro or con", x, 8); }
+      }
+      for (const g of D.decided || []) { over("a decided answer", g.now, 9); if (!g.rounds?.length) out.push(`data: "${g.n}" has no rounds`); }
+      for (const i of document.images) if (i.complete && !i.naturalWidth) out.push(`picture missing: ${i.getAttribute("src")}`);
+      return out;
+    }
     for (const root of rounds.length ? rounds : [document]) {
       if (root.id === "decided") continue; // the wall: tiles only
       if (own(".stat", root).length > 2) out.push(`numbers: ${own(".stat", root).length} stat cards; keep a number only when it changes the move (2 at most)`);

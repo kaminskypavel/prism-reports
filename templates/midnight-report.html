@@ -1,233 +1,100 @@
 <!doctype html>
-<!-- Midnight report template (dark, opt-in only; same components as Daylight). Rules: skills/prism-reports/SKILL.md in the prism-reports plugin
-     Copy this file, keep the style block and both script blocks, replace the demo content, delete components you don't use.
-     One topic, one page: from round 2 on each round is a tab, newest first (nav.rounds + div.round, see the CSS); a new topic is a new page.
-     Goldfish: the answer, the move, what the move needs, and everything else folded. A number stays only when it changes the move, so there is
-     no stat strip in the demo (.stats is there for the rare page whose answer is numbers, 2 at most). -->
-<html lang="en">
+<!-- Report. Rules: skills/prism-reports/SKILL.md in the prism-reports plugin.
+     Copy the file, keep the style and script blocks, replace the content, delete what the page does not need.
+     The answer fills the first screen, with the one move under it. What the move needs comes next, everything else is folded.
+     Something to pick, approve or answer: use decision-page.html instead. Dark, only when asked: <html class="dark">. -->
+<html lang="en" class="dark" data-tint="blue"><!-- the page's one colour: orange, violet, green, blue, pink, gray. One per theme. -->
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Report title</title>
-<!-- index metadata: theme = the cover it sits under (4 to 8 per project, reuse them), topic = one thread, now = what is true now, 9 words at most, date and
-     time it was made. Once the work is committed add <meta name="report-commit" content="sha">: the index then shows Built, and Live on the main branch. -->
+<!-- theme = the cover it sits under in the index (4 to 8 per project, reuse them), topic = one thread, now = what is true now, 9 words at most.
+     date, model and effort = when it was written and by whom; they show at the end of the page. Work committed: add <meta name="report-commit" content="sha">. -->
 <meta name="report-theme" content="Theme">
 <meta name="report-topic" content="Topic">
 <meta name="report-now" content="What is true now">
 <meta name="report-date" content="YYYY-MM-DD HH:MM">
+<meta name="report-model" content="Model name">
+<meta name="report-effort" content="effort">
+<meta name="report-prism" content="0.4.0"><!-- the page format, set by the template: change it only when pages need a rewrite to follow -->
 <style>
-:root{
-  --bg:#000;--surface:#121212;--soft:#1c1c1c;--ink:#fff;--mute:#b3b3b3;--faint:#7a7a7a;--line:#2e2e2e;--track:#262626;
-  --accent:#a78bfa;--accent-tint:rgba(139,92,246,.18);
-  --good:#5eead4;--good-tint:rgba(20,184,166,.16);--warn:#fbbf24;--warn-tint:rgba(245,158,11,.16);--bad:#f472b6;--bad-tint:rgba(236,72,153,.16);--dead:#fb7185;
-  /* categorical series for charts only (dark enough for white labels): */
-  --c1:#4f46e5;--c2:#0f766e;--c3:#b45309;--c4:#be185d;--c5:#7c3aed;--c6:#0e7490;--c7:#475569;
-  
-  /* faint hues for stat cards: */
-  --tint-slate:rgba(148,163,184,.10);--tint-teal:rgba(94,234,212,.10);--tint-blue:rgba(129,140,248,.12);--tint-amber:rgba(251,191,36,.10);--tint-pink:rgba(244,114,182,.10);--tint-cyan:rgba(103,232,249,.10);
-  --mark:rgba(250,204,21,.38);
-  --scroll:#444;--radius:12px;--font:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-*{box-sizing:border-box}html{scroll-behavior:smooth;scrollbar-color:var(--scroll) transparent}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--font);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
-::selection{background:var(--ink);color:var(--surface)}
-a{color:inherit;text-decoration-color:var(--faint);text-underline-offset:3px}a:hover{text-decoration-color:var(--ink)}
-/* local file link: <a class="file-link" href="renders/promo.mp4">Full quality</a> */
-a.file-link{color:var(--accent);font-weight:600}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
-.wrap{max-width:1120px;margin:0 auto;padding:30px 32px 96px}
-h1{font-size:32px;line-height:1.12;letter-spacing:-.022em;margin:0;font-weight:700;text-wrap:balance}
-h2{font-size:20px;line-height:1.2;letter-spacing:-.015em;margin:0;font-weight:700;text-wrap:balance}
-h3{font-size:16px;margin:0 0 8px}
-.lede{font-size:17px;line-height:1.5;max-width:66ch;margin:10px 0 8px}
-.sub{color:var(--mute);font-size:12.5px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sub.open{white-space:normal}
-.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;line-height:1;padding:5px 9px;border-radius:999px;background:var(--soft);color:var(--mute);white-space:nowrap}
-.chip::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
-.chip.good{background:var(--good-tint);color:var(--good)}.chip.warn{background:var(--warn-tint);color:var(--warn)}.chip.bad{background:var(--bad-tint);color:var(--bad)}.chip.accent{background:var(--accent-tint);color:var(--accent)}
-.chip.plain::before{display:none}
-/* One thing (goldfish style): the single action the reader must take now, 15 words max, framed by a rule that is heaviest at
-   its label and fades out, its words under a yellow highlighter stroke (wrap them in <mark>); then 0-3 terse steps with solid ink
-   numbers. Ink border; the highlighter is the block's only color. check-report.mjs enforces the word caps. */
-.cta{margin:20px 0 0;padding:0 0 4px;background:var(--surface);border:1.5px solid var(--ink);border-radius:var(--radius);overflow:hidden}
-.one-h{display:flex;align-items:center;gap:12px;margin:0;padding:14px 18px 0;font-size:12.5px;font-weight:700;letter-spacing:.02em;color:var(--ink);white-space:nowrap}
-.one-h::before,.one-h::after{content:"";flex:1;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--faint) 55%,var(--ink))}.one-h::after{transform:scaleX(-1)}
-.one{margin:0;padding:8px 18px 16px;font-size:20px;line-height:1.3;font-weight:700;letter-spacing:-.015em;text-align:center;text-wrap:balance}
-.one mark{background:linear-gradient(transparent 52%,var(--mark) 52%,var(--mark) 92%,transparent 92%);color:inherit;padding:0 2px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
-/* the move as a button, when it is a link: <p class="one"><a class="go" href="...">Send Dana the contract</a></p>. No frame, no label: the button is loud enough. */
-.cta:has(.go){border:0;background:none;padding:0;overflow:visible}.cta:has(.go) .one{padding:0;text-align:left}
-.go{display:inline-block;padding:12px 18px;border-radius:10px;background:var(--ink);color:var(--surface);font-size:16px;letter-spacing:0;text-decoration:none}.go:hover{opacity:.88}
-/* short page (body.short): one narrow column for a page that is mostly words. ul.list: what the move needs, one plain line each. figure: one picture, its caption says what it shows. */
-.short .wrap{max-width:744px}.list{list-style:none;margin:8px 0 0;padding:0}.list li{padding:8px 0;border-top:1px solid var(--line);font-size:16px}
-figure{margin:26px 0 0}figcaption{font-size:16px;font-weight:600;margin-bottom:8px}figure img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:10px}
-.one+.next{border-top:1px solid var(--line)}
-.next{margin:0;padding:0;list-style:none;counter-reset:n}
-.next li{display:grid;grid-template-columns:22px 1fr;gap:12px;padding:9px 18px;align-items:baseline;counter-increment:n}
-.next li+li{border-top:1px solid var(--line)}
-.next li::before{content:counter(n);width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--surface);display:grid;place-items:center;font-weight:700;font-size:12px;align-self:start}
-.next b{font-size:14.5px}.next span{color:var(--mute);font-size:13.5px;margin-left:8px}
-/* stat strip: at most 4 cards, ink numbers, each on its own faint hue over white so they read apart; .good .warn .bad pick the hue by meaning */
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0 0}
-.stat{padding:12px 14px;border-radius:10px;text-decoration:none;display:block;background:linear-gradient(var(--tint-slate),var(--tint-slate)) var(--surface)}
-.stat:nth-child(4n+2){background:linear-gradient(var(--tint-teal),var(--tint-teal)) var(--surface)}.stat:nth-child(4n+3){background:linear-gradient(var(--tint-blue),var(--tint-blue)) var(--surface)}.stat:nth-child(4n){background:linear-gradient(var(--tint-amber),var(--tint-amber)) var(--surface)}
-.stat.good{background:linear-gradient(var(--tint-teal),var(--tint-teal)) var(--surface)}.stat.warn{background:linear-gradient(var(--tint-amber),var(--tint-amber)) var(--surface)}.stat.bad{background:linear-gradient(var(--tint-pink),var(--tint-pink)) var(--surface)}
-.stat .n{display:block;font-size:24px;font-weight:700;letter-spacing:-.02em;line-height:1.15}.stat .l{display:block;font-size:12.5px;color:var(--mute);margin-top:2px}
-a.stat:hover .l{color:var(--ink)}
-/* nav: one scrolling row, active section marked */
-nav.toc{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:20px -32px 0;padding:10px 32px;position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
-nav.toc::-webkit-scrollbar{display:none}
-nav.toc a{flex:none;text-decoration:none;font-size:13.5px;font-weight:600;color:var(--mute);padding:6px 12px;border-radius:999px}
-nav.toc a:hover{color:var(--ink);background:var(--surface)}nav.toc a.on{color:var(--ink);background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
-/* Rounds: one topic, one page (a new topic is a new page, linked both ways). From round 2 on each round is a tab, newest first:
-   nav.rounds right after the back link, then one div.round[id="round-N"] per round, each a whole page (header, One thing, nav.toc,
-   sections) with its ids prefixed by the round id. page.html#round-2 opens that round (the index links each). The tabs are the sticky bar. */
-nav.rounds{display:flex;align-items:flex-end;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 0 26px;padding-top:10px;border-bottom:2px solid var(--ink);position:sticky;top:0;z-index:10;background:var(--bg)}
-/* one bar: on a page with rounds the tabs are the sticky top bar; section links hide and Send results sits at its right (the script moves it) */
-.round nav.toc{display:none}nav.rounds .acts{align-self:center;margin-bottom:6px}
-@media (max-width:640px){nav.rounds a{padding:8px 12px;font-size:14px}nav.rounds a::after{display:none!important}nav.rounds .acts .copy-one{display:none}}
-nav.rounds::-webkit-scrollbar{display:none}
-nav.rounds a{flex:none;display:flex;align-items:center;gap:8px;text-decoration:none;font-size:15px;font-weight:700;color:var(--mute);padding:10px 18px;background:var(--surface);border:1.5px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0}
-nav.rounds a:hover{color:var(--ink);border-color:var(--ink)}nav.rounds a.on{color:var(--bg);background:var(--ink);border-color:var(--ink)}
-nav.rounds a:first-child:not([href="#decided"])::after,nav.rounds a[href="#decided"]+a::after{content:"latest";font-size:11px;font-weight:700;line-height:1;padding:4px 8px;border-radius:999px;background:var(--accent);color:var(--bg)}
-.round{scroll-margin-top:70px}
-/* a round is named by what it decided: <a href="#round-3"><img src="page-name/x.jpg" alt=""><b>Three logos kept</b><small>3</small></a> (picture and number show in the side list) */
-nav.rounds a>img,nav.rounds a>small{display:none}nav.rounds a>b{font-weight:inherit;max-width:26ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* The wall, for a long talk (about 4 rounds on): one more div.round[id="decided"], last in the file, first link in nav.rounds. It holds everything decided so far
-   as tiles, each linking to its round, and opens first when no question waits. On wide screens the rounds become a side list next to it. */
-.wall h2{margin:28px 0 10px}.wall h2 small{font-size:14px;font-weight:500;letter-spacing:0;color:var(--mute);margin-left:6px}
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));grid-auto-rows:210px;gap:10px}.tiles:not(:has(img)){grid-auto-rows:minmax(88px,auto)}
-.tile{position:relative;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;border-radius:12px;text-decoration:none;background:var(--surface);border:1px solid var(--line)}
-.tile span{position:relative;padding:12px 14px}.tile b{display:block;font-size:16px;line-height:1.25}.tile small{font-size:12.5px;color:var(--mute)}.tile:hover{border-color:var(--ink)}
-.tile:has(img){border:0;background:#222;color:#fff}.tile:has(img) span{padding-top:44px;background:linear-gradient(transparent,rgba(0,0,0,.84))}.tile:has(img) small{color:#fff}
-.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 25%}
-.tile.big{grid-column:span 2;grid-row:span 2}.tile.big b{font-size:22px}
-.tile.drop{height:130px;align-self:start}.tile.drop b{font-size:14px;text-decoration:line-through}.tile.drop img{filter:grayscale(1);opacity:.5}.tiles:has(.drop){grid-auto-rows:auto}
-@media (max-width:640px){.tiles{grid-template-columns:1fr 1fr;grid-auto-rows:180px}.tile.big{grid-row:auto}}
-.open-now{display:block;margin:18px 0 0;padding:16px 20px;border:1.5px solid var(--ink);border-radius:var(--radius);background:var(--surface);text-decoration:none}.open-now small{display:block;font-size:13px;font-weight:700;color:var(--warn)}.open-now b{font-size:19px;letter-spacing:-.015em;line-height:1.25}
-@media (min-width:1180px){
-  body:has(#decided) nav.rounds{position:fixed;z-index:11;inset:0 auto 0 0;width:300px;flex-direction:column;align-items:stretch;gap:1px;margin:0;padding:14px 10px;overflow:hidden auto;scrollbar-width:thin;border:0;border-right:1px solid var(--line);background:var(--surface)}
-  body:has(#decided) nav.rounds a{display:grid;grid-template-columns:48px 1fr auto;gap:11px;padding:6px 8px;border:0;border-radius:9px;background:none;color:var(--ink);font-size:13.5px;font-weight:600;line-height:1.3}
-  body:has(#decided) nav.rounds a:not(:has(img)){grid-template-columns:1fr auto;padding:9px 12px}body:has(#decided) nav.rounds a[href="#decided"]{font-size:16px;margin-bottom:8px}
-  body:has(#decided) nav.rounds a:hover{background:var(--soft)}body:has(#decided) nav.rounds a.on{background:var(--ink);color:var(--bg)}body:has(#decided) nav.rounds a::after{display:none}
-  body:has(#decided) nav.rounds a>img{display:block;width:48px;height:48px;border-radius:7px;object-fit:cover;object-position:50% 25%}body:has(#decided) nav.rounds a>b{max-width:none;white-space:normal}body:has(#decided) nav.rounds a>small{display:block;font-weight:500;opacity:.75}
-  body:has(#decided) nav.rounds .acts{position:fixed;inset:0 0 auto 300px;justify-content:flex-end;margin:0;padding:11px 24px;box-shadow:none;border-bottom:1px solid var(--line)}body:has(#decided):has(.acts) .wrap{padding-top:76px}
-  body:has(#decided) .wrap{margin-left:calc(300px + max(0px,(100vw - 300px - 1120px) / 2))}body:has(#decided) .wiz{display:none}
-}
-/* sections + panels */
-section{margin-top:44px;scroll-margin-top:64px}
-.dh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.thesis{font-size:14px;max-width:75ch;margin:4px 0 14px;color:var(--mute)}
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px}
-.panel+.panel,.cols+.panel,.panel+.cols,.cols+.cols{margin-top:14px}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}.cols>.panel{margin-top:0}
-.ph{font-size:13px;color:var(--mute);font-weight:600;margin-bottom:14px}
-.cap{font-size:13px;color:var(--mute);margin-top:10px}
-.note{background:var(--soft);border-radius:10px;padding:12px 14px;font-size:14px}
-/* range / value bars: <div class="rb"><div class="l">Label<small>note</small></div><div class="t"><i style="width:60%"></i></div><div class="v">$40</div></div> */
-.rb{display:grid;grid-template-columns:220px 1fr 90px;gap:14px;align-items:center;margin:10px 0}
-.rb .l{font-weight:600;font-size:14px;line-height:1.35}.rb .l small{display:block;font-weight:400;color:var(--mute);font-size:12.5px}
-.rb .t{position:relative;height:22px;background:var(--track);border-radius:6px}
-.rb .t i{position:absolute;top:0;bottom:0;left:0;border-radius:6px;background:var(--c7)}.rb .t i.lo{opacity:.35}
-.rb .v{font-weight:700;text-align:right;font-size:15px}.rb.on .t i{background:var(--good)}.rb.on .v{color:var(--good)}
-/* stacked bar: <div class="stack"><div style="flex:3;background:var(--c2)">60%</div>...</div> (use --c1..--c7 so white labels pass contrast) */
-.stack{display:flex;height:40px;border-radius:8px;overflow:hidden;color:#fff;font-size:12.5px;font-weight:700;gap:2px}
-.stack div{display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
-/* treemap: set grid-template-columns per chart; fills from --c1..--c7 */
-.tm{display:grid;gap:4px;height:240px}
-.tm>div{border-radius:8px;color:#fff;padding:10px 12px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
-.tm b{font-size:20px;letter-spacing:-.02em;line-height:1.1}.tm small{font-size:12px}
-/* verdict cards: tinted, ink text; .good .warn .bad .dead */
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
-.grid>*{border-radius:10px;padding:12px 14px;background:var(--soft);color:var(--ink);text-decoration:none;display:flex;flex-direction:column;gap:2px}
-.grid b{font-size:15px}.grid small{font-size:13px;color:var(--mute);line-height:1.4}
-.grid>.good{background:var(--good-tint)}.grid>.warn{background:var(--warn-tint)}.grid>.bad{background:var(--bad-tint)}
-.grid>.dead{background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--dead)}
-/* people: avatar + name + role, used in cards and table cells */
-.who{display:flex;align-items:center;gap:10px;min-width:0}
-.who img,.who .av{width:32px;height:32px;border-radius:50%;object-fit:cover;flex:none;background:var(--c7);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700}
-.who span{display:flex;flex-direction:column;min-width:0}td .who{min-width:200px}.who b{font-weight:600}.who small{color:var(--mute);font-size:12.5px;line-height:1.35}
-/* step path, only for a 2 to 4 step people chain (processes and flows are diagram-design diagrams): <div class="path"><span class="step">You</span><span class="arrow" aria-hidden="true"></span>...</div> */
-.path{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
-.step{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600}
-.step.end{background:var(--good-tint);border-color:transparent;color:var(--good)}
-.arrow{width:16px;height:1.5px;background:var(--faint);position:relative}.arrow::after{content:"";position:absolute;right:-1px;top:-3px;border:4px solid transparent;border-left:5px solid var(--faint);border-right:0}
-/* numbered cards */
-.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
-.num{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;font-size:14px}
-.num b{display:block;font-size:15px;margin-bottom:2px}.num span{color:var(--mute);font-size:13.5px}
-/* verdict matrix: set grid-template-columns per matrix; icons are inline SVG (see demo) */
-.mx{display:grid;align-items:stretch;min-width:560px}
-.mx>div{padding:9px 12px 9px 0;border-bottom:1px solid var(--line);font-size:14px;display:flex;align-items:center;gap:6px;min-height:40px}
-.mx .h{display:block;font-size:12px;color:var(--mute);font-weight:600;border-bottom-color:var(--ink);align-content:end}
-.mx .c{font-weight:600}.mx .why{color:var(--mute);font-size:13px}
-.ic{width:20px;height:20px;vertical-align:-5px;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.ic.ok{stroke:var(--good)}.ic.no{stroke:var(--faint)}.ic.q{stroke:var(--warn)}
-/* tables (the script below adds sorting to all, filters only to <table data-filter>) */
-.tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
-table{width:100%;border-collapse:collapse;font-size:14px}
-th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-size:12px;color:var(--mute);font-weight:600;border-bottom-color:var(--ink);white-space:nowrap}tr:last-child td{border-bottom:0}
-tbody tr:hover td,tr:hover>td{background:var(--soft)}
-th.dt-sort{cursor:pointer;user-select:none}th.dt-sort::after{content:"";display:inline-block;margin-left:6px;width:6px;height:6px;border-right:1.5px solid var(--faint);border-bottom:1.5px solid var(--faint);transform:rotate(45deg) translateY(-3px);opacity:.5}
-th[aria-sort=ascending]::after{transform:rotate(-135deg) translateY(-1px);opacity:1;border-color:var(--ink)}th[aria-sort=descending]::after{opacity:1;border-color:var(--ink)}
-.dt-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
-.dt-bar input,.dt-bar select,.dt-bar button{font:inherit;font-size:13px;padding:7px 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
-.dt-bar input{min-width:220px}.dt-bar button{cursor:pointer;color:var(--mute)}.dt-bar button:hover{color:var(--ink)}
-.dt-count{margin-left:auto;font-size:13px;color:var(--mute)}
-/* iterations: newest first. From round 2 on each round is a tab (nav.rounds above); a round's first section says what changed since the previous round in .round-meta. Older pages list rounds in nav.toc (.latest) with earlier ones in <details>. */
-nav.toc a.latest::after{content:"latest";margin-left:6px;font-size:11px;font-weight:700;color:var(--accent)}
-.round-meta{font-size:13px;color:var(--mute);margin:2px 0 14px}
-/* appendix */
-details{border-top:1px solid var(--line);padding:12px 0}details:last-child{border-bottom:1px solid var(--line)}
-summary{cursor:pointer;font-weight:600}details[open] summary{margin-bottom:12px}
-.src{font-size:13.5px;line-height:1.9;color:var(--mute)}
-@media (max-width:640px){
-  .wrap{padding:24px 16px 64px}h1{font-size:28px}.lede{font-size:16.5px}h2{font-size:19px}.one{font-size:18px}
-  nav.toc{margin:22px -16px 0;padding:8px 16px}
-  .stats{grid-template-columns:1fr 1fr}
-  .rb{grid-template-columns:110px 1fr 64px;gap:10px}.panel{padding:16px}
-  .dt-bar input{min-width:0;flex:1}
-}
-/* hover help: data-tip on any element (SVG diagram node, bar, row). Lines "What: ..." / "Why: ..." get a bold label. Opens on hover, keyboard focus or tap. */
-[data-tip]{cursor:help}
-.tip{position:fixed;z-index:50;max-width:min(340px,calc(100vw - 16px));padding:10px 12px;border-radius:10px;background:var(--ink);color:var(--surface);font-size:13px;line-height:1.5;pointer-events:none;box-shadow:0 6px 24px rgba(0,0,0,.18)}.tip div+div{margin-top:4px}
-/* facelift motion: the nav marker slides; a stat lifts on hover (the script at the end; nothing waits on it) */
-a.stat{transition:transform .2s cubic-bezier(.16,1,.3,1)}a.stat:hover{transform:translateY(-2px)}
-nav.toc.slide a.on{background:none;box-shadow:none}
-nav.toc .pill{position:absolute;top:10px;left:0;height:31px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1px var(--line);z-index:-1;pointer-events:none;opacity:0}
+@import url("https://cdn.jsdelivr.net/npm/@fontsource-variable/instrument-sans@5.3.1/index.css");
+/* --f the page's soft colour, --of text on it, --s its strong version. The rest: ink on white, and colours that mean something (charts, good, caution, risk) */
+:root{--f:#efe9ff;--of:#1b1140;--s:#6a48f2;--os:#fff;--bg:#fff;--surface:#fff;--ink:#0d0e10;--on:#fff;--mute:#5d6068;--faint:#8b8e96;--soft:#f3f3f4;--line:#e3e3e6;--track:#ececee;--accent:var(--s);--accent-tint:var(--f);
+  --good:#0b7a5a;--good-tint:#e2f3ea;--warn:#a34a06;--warn-tint:#fbefe0;--bad:#b91c50;--bad-tint:#fde8ef;--c1:#1f55d6;--c2:#0b7a5a;--c3:#b45309;--c4:#be185d;--c5:#5b3fd6;--c6:#0e7490;--c7:#4b5563;
+  --e:cubic-bezier(.22,1,.36,1);--font:"Instrument Sans Variable",-apple-system,"Segoe UI",sans-serif;color-scheme:light;interpolate-size:allow-keywords}
+[data-tint=orange]{--f:#fdeae3;--of:#2b0f06;--s:#c2410c}[data-tint=green]{--f:#e2f3ea;--of:#06281b;--s:#0b7a5a}[data-tint=blue]{--f:#e3ecf6;--of:#0c1a30;--s:#1f55d6}[data-tint=pink]{--f:#fde8ef;--of:#3a0a1e;--s:#c42560}[data-tint=gray]{--f:#eeeef0;--of:#17181b;--s:#17181b}
+:root.dark{--bg:#0f1012;--surface:#17181b;--ink:#f5f5f6;--on:#0d0e10;--mute:#a3a6ae;--faint:#7c7f88;--soft:#1d1e22;--line:#2c2e33;--track:#2a2c31;--f:#1a1b20;--of:#f2f2f4;--s:#b3a4ff;--os:#0d0e10;--good:#5cd3a6;--good-tint:#12291f;--warn:#f0ab5f;--warn-tint:#2c1f10;--bad:#ff8fb0;--bad-tint:#30151f;color-scheme:dark}
+*{box-sizing:border-box;margin:0;min-width:0}[hidden]{display:none!important}html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--ink);font:400 17px/1.5 var(--font);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased;accent-color:var(--ink)}
+::selection{background:var(--ink);color:var(--on)}a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}a:hover{text-decoration-thickness:2px}:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:4px}a.file-link{font-weight:550}
+h1,h2,h3{font-weight:500;text-wrap:balance}button,input,select{font:inherit;color:inherit}
+/* the first screen: the question small, the answer huge, one picture when it is the answer, the move */
+.poster{background:var(--f);color:var(--of);display:flex;flex-direction:column;min-height:58dvh;padding:26px max(20px,50% - 500px) 36px}.poster:has(.see){min-height:100dvh}
+.report-back{display:inline-grid!important;grid-template-columns:20px;align-items:center;overflow:hidden;width:38px;height:38px;margin:0 0 14px -9px!important;padding:0 9px!important;border-radius:50%!important;background:none!important;color:inherit!important;font-size:0!important}.report-back:hover{background:color-mix(in srgb,currentColor 9%,transparent)!important}.report-back::before{content:"";width:9px;height:9px;margin-left:7px;border:solid currentColor;border-width:0 0 1.75px 1.75px;rotate:45deg}
+h1{font-size:19px;letter-spacing:-.01em;line-height:1.3}.lede{font-size:clamp(40px,6.1vw,96px);font-weight:500;letter-spacing:-.04em;line-height:1;text-wrap:balance;padding-top:clamp(14px,2.6vh,28px);max-width:17ch;overflow-wrap:break-word}.sub{font-size:15px;padding-top:18px}
+.see{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),auto));justify-content:start;align-items:end;gap:24px clamp(28px,6vw,96px);padding-top:clamp(28px,6vh,64px)}.see>img,.see>video{display:block;max-width:100%;max-height:56dvh;border-radius:14px}
+.see figcaption{font-size:17px;line-height:1.3;padding-top:16px}.see figcaption b{display:block;font-weight:550;font-size:22px;letter-spacing:-.02em}
+[data-dots]{--d:clamp(14px,min(2.2vw,3.5vh),34px);display:grid;grid-template-columns:repeat(var(--n,5),var(--d));gap:calc(var(--d)*.28)}[data-dots] i{height:var(--d);border-radius:50%;box-shadow:inset 0 0 0 2px currentColor;opacity:.55}[data-dots] .y{background:currentColor;opacity:1}
+.cta{margin-top:auto;padding-top:clamp(28px,6vh,60px)}.one{font-size:20px;font-weight:550;letter-spacing:-.01em;line-height:1.3;width:fit-content;border-radius:16px;background:var(--bg);color:var(--ink);padding:16px 22px}.one mark{background:none;color:inherit}.one:has(.go){background:none;padding:0}
+.go{display:inline-flex;align-items:center;min-height:56px;padding:12px 24px;border-radius:16px;background:var(--ink);color:var(--on);font-size:18px;text-decoration:none;transition:transform .25s var(--e)}.go::after{content:"";width:8px;height:8px;margin-left:14px;border:solid currentColor;border-width:1.75px 1.75px 0 0;rotate:45deg;opacity:.65}.go:hover{transform:translateY(-1px)}.go:active{transform:scale(.98)}
+.next{list-style:none;padding:14px 0 0;display:grid;gap:8px;counter-reset:n}.next li{display:flex;gap:12px;counter-increment:n}.next li::before{content:counter(n) ".";font-weight:550}
+/* then: what the move needs, and the folds */
+.wrap{max-width:1040px;margin:0 auto;padding:clamp(36px,7vh,80px) 20px 40px}section{scroll-margin-top:24px}section+section{margin-top:clamp(36px,7vh,72px)}h2{font-size:clamp(24px,2.4vw,32px);letter-spacing:-.03em;line-height:1.12;margin-bottom:14px}h3{font-size:18px;margin-bottom:8px}
+.list{list-style:none;padding:0}.list li{padding:13px 0;border-top:1px solid var(--line);font-size:18px}.list li:first-child{border:0}
+details{border-bottom:1px solid var(--line)}summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:22px 0;font-size:clamp(19px,1.8vw,24px);font-weight:500;letter-spacing:-.02em}summary::-webkit-details-marker{display:none}summary::after{content:"";flex:none;width:18px;height:18px;margin-right:4px;background:linear-gradient(currentColor,currentColor) center/18px 1.75px no-repeat,linear-gradient(currentColor,currentColor) center/1.75px 18px no-repeat;transition:rotate .35s var(--e)}[open]>summary::after{rotate:45deg}summary:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
+details::details-content{height:0;overflow:clip;transition:height .4s var(--e),content-visibility .4s allow-discrete}details[open]::details-content{height:auto}details>:last-child{margin-bottom:30px}details p,.thesis{max-width:68ch}
+/* evidence */
+.panel{padding:4px 0}.panel+.panel,.cols+*,.panel+.cols{margin-top:32px}.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:36px}.cols>*{margin:0!important}.ph{font-weight:550;margin-bottom:12px}.cap,.round-meta,.thesis{font-size:15px;color:var(--mute)}.note{background:var(--soft);border-radius:16px;padding:16px 18px}figure>figcaption+img{margin-top:12px}.wrap figure img{display:block;max-width:100%;border-radius:14px}
+.chip{display:inline-block;font-size:14px;font-weight:550;line-height:1;padding:6px 10px 7px;border-radius:99px;background:var(--soft);white-space:nowrap}.chip.good{background:var(--good-tint);color:var(--good)}.chip.warn{background:var(--warn-tint);color:var(--warn)}.chip.bad{background:var(--bad-tint);color:var(--bad)}.chip.accent{background:var(--f);color:var(--of)}
+.rb{display:grid;grid-template-columns:minmax(90px,200px) 1fr minmax(48px,auto);gap:16px;align-items:center;padding:7px 0}.rb .l{line-height:1.3}.rb small{display:block;font-size:14px;color:var(--mute)}.rb .t{position:relative;height:22px;border-radius:7px;background:var(--track)}.rb .t i{position:absolute;inset:0 auto 0 0;border-radius:7px;background:var(--faint)}.rb .v{font-weight:550;text-align:right}.rb.on .t i{background:var(--s)}
+.stack{display:flex;height:44px;border-radius:12px;overflow:hidden;gap:2px;color:#fff;font-size:15px;font-weight:550}.stack div{display:grid;place-items:center;overflow:hidden;white-space:nowrap}.tm{display:grid;gap:4px;min-height:260px}.tm>div{border-radius:12px;color:#fff;padding:14px;display:flex;flex-direction:column;justify-content:end;overflow:hidden}.tm b{font-size:22px;font-weight:550;letter-spacing:-.02em;line-height:1.1}.tm small{font-size:14px}
+.grid,.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}.grid>*,.num{border-radius:16px;padding:16px 18px;background:var(--soft);text-decoration:none}.grid b,.num b{display:block;font-weight:550}.grid small,.num span{font-size:15px;color:var(--mute)}.grid>.good{background:var(--good-tint)}.grid>.warn{background:var(--warn-tint)}.grid>.bad,.grid>.dead{background:var(--bad-tint)}.grid>.dead b{text-decoration:line-through}
+.who{display:flex;align-items:center;gap:11px}.who img,.who .av{width:36px;height:36px;border-radius:50%;object-fit:cover;flex:none;background:var(--f);color:var(--of);display:grid;place-items:center;font-size:14px;font-weight:550}.who span{display:flex;flex-direction:column}.who b{font-weight:550}.who small{font-size:14px;color:var(--mute)}td .who{min-width:200px}
+.path{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.step{border-radius:99px;background:var(--soft);padding:7px 14px;font-weight:550;font-size:15px}.step.end{background:var(--f);color:var(--of)}.arrow{width:16px;height:1.5px;background:var(--faint)}
+.mx{display:grid;align-items:stretch;min-width:560px}.mx>div{display:flex;align-items:center;gap:6px;min-height:46px;padding:10px 12px 10px 0;border-bottom:1px solid var(--line)}.mx .h{font-size:14px;color:var(--mute);align-items:end}.mx .c{font-weight:550}.mx .why{font-size:15px;color:var(--mute)}.ic{width:20px;height:20px;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.ic.ok{stroke:var(--good)}.ic.no{stroke:var(--faint)}.ic.q{stroke:var(--warn)}
+.tscroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:16px}th,td{text-align:left;padding:12px 14px 12px 0;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:14px;font-weight:500;color:var(--mute);white-space:nowrap}tr:last-child td{border-bottom:0}
+th.dt-sort{cursor:pointer;user-select:none}th.dt-sort::after{content:"";display:inline-block;margin-left:7px;width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translateY(-3px);opacity:.35}th[aria-sort=ascending],th[aria-sort=descending]{color:var(--ink)}th[aria-sort=ascending]::after{transform:rotate(-135deg) translateY(-1px);opacity:1}th[aria-sort=descending]::after{opacity:1}
+.dt-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}.dt-bar>:is(input,select,button){height:42px;padding:0 14px;border:0;border-radius:12px;background:var(--soft);font-size:16px}.dt-bar :focus-visible{outline-offset:-2px;border-radius:12px}.dt-bar input{width:220px}.dt-bar button{cursor:pointer}.dt-count{margin-left:auto;font-size:15px;color:var(--mute)}
+.src{line-height:1.9}.made{font-size:14px;color:var(--mute);padding-top:36px}
+/* hover help: data-tip on any element, SVG nodes too. "What: ..." and "Why: ..." lines get a bold label */
+[data-tip]{cursor:help}.tip{position:fixed;inset:auto;z-index:50;margin:0;border:0;max-width:min(340px,calc(100vw - 16px));padding:12px 14px;border-radius:14px;background:var(--ink);color:var(--on);font-size:15px;line-height:1.45;pointer-events:none}.tip div+div{margin-top:4px}.tip b{font-weight:600}
+@media(max-width:640px){body{font-size:16px}.poster{padding:14px 20px max(24px,env(safe-area-inset-bottom))}h1{font-size:17px}.lede{font-size:clamp(38px,12vw,52px)}.go{width:100%;justify-content:center}.one:has(.go){width:100%}.see:has([data-dots]){grid-template-columns:1fr;gap:20px}[data-dots]{--d:17px;display:flex;flex-wrap:wrap;gap:5px}[data-dots] i{width:var(--d)}.see figcaption{padding-top:8px;font-size:16px}.see figcaption b{display:inline;font-size:17px;margin-right:8px}.rb{grid-template-columns:96px 1fr minmax(44px,auto);gap:12px}.dt-bar input{flex:1 1 100%}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,::before,::after,::details-content{transition:none!important}}
+@media print{.poster{min-height:0!important}}
 </style>
 </head>
-<body class="short"><!-- drop "short" when a wide table or diagram is the answer -->
+<body>
+<header class="poster">
+  <a class="report-back" href="index.html">All reports</a>
+  <h1>Can we sign the hosting contract?</h1>
+  <p class="lede">Yes, once Dana confirms two terms.</p>
+  <!-- one picture, only when it is the answer: <div class="see"><img src="page-name/shot.webp" alt="..."></div>
+       or one dot per real thing: <div class="see"><figure><div data-dots="9/11"></div><figcaption><b>9 of 11</b>Terms agreed</figcaption></figure></div> -->
+  <!-- the move: a button when it is a link, else plain words: <p class="one">Call Dana about the two terms.</p> -->
+  <div class="cta"><p class="one"><a class="go" href="#gaps">See the two terms</a></p></div>
+</header>
 <div class="wrap">
-  <a class="report-back" dir="ltr" href="index.html" style="display:inline-block;margin:0 0 18px;padding:6px 14px;border-radius:999px;background:#fff;color:#000;text-decoration:none;font:600 13px/1.4 -apple-system,BlinkMacSystemFont,&quot;Segoe UI&quot;,sans-serif">&larr; All reports</a>
-  <header>
-    <h1>Can we sign the hosting contract?</h1>
-    <p class="lede">Yes, once Dana confirms two terms.</p>
-  </header>
-
-  <!-- the move: a button when it is a link; else <p class="one-h">One thing</p><p class="one"><mark>Call Dana about the two terms.</mark></p> -->
-  <div class="cta"><p class="one"><a class="go" href="#gaps">Send Dana the contract</a></p></div>
-
-  <!-- only what the move needs, in plain words. One picture may stay open when it is the answer:
-       <figure><figcaption>What it shows, in a few words</figcaption><img src="page-name/shot.jpg" alt="..."></figure> -->
+  <!-- only what the move needs, in plain words -->
   <section id="gaps">
-    <div class="dh"><h2>She says yes or no</h2></div>
+    <h2>Dana says yes or no</h2>
     <ul class="list"><li>The price stays flat in year two</li><li>We can leave with 30 days notice</li></ul>
   </section>
 
-  <!-- everything else is folded. The demos below show the components; keep what the page needs, delete the rest. -->
+  <!-- everything else is folded. These demos show the parts; keep what the page needs, delete the rest. -->
   <section id="more">
-    <details><summary>How it works</summary>
+    <details><summary>What does it cost?</summary>
       <div class="cols">
-        <div class="panel"><div class="ph">Chart label</div>
+        <div class="panel"><div class="ph">A month</div>
           <div class="rb on"><div class="l">Option A<small>note</small></div><div class="t"><i style="width:30%"></i></div><div class="v">$40</div></div>
           <div class="rb" data-tip="What: what this bar measures, in one line&#10;Why: why it matters for the decision"><div class="l">Option B<small>note</small></div><div class="t"><i style="width:80%"></i></div><div class="v">$400</div></div>
         </div>
-        <div class="panel"><div class="ph">Stacked bar</div>
+        <div class="panel"><div class="ph">Where it goes</div>
           <div class="stack"><div style="flex:3;background:var(--c2)">60%</div><div style="flex:2;background:var(--c3)">40%</div></div>
           <div class="path" style="margin-top:16px"><span class="step">You</span><span class="arrow" aria-hidden="true"></span><span class="step">Contact</span><span class="arrow" aria-hidden="true"></span><span class="step end">Target</span></div>
         </div>
       </div>
-      <div class="panel"><div class="ph">Verdict matrix</div>
+      <div class="panel">
         <div class="mx" style="grid-template-columns:1.4fr 1fr 1fr"><div class="h">Item</div><div class="h">Part one</div><div class="h">Part two</div>
           <div class="c">Thing</div>
           <div><svg class="ic ok" viewBox="0 0 20 20" aria-label="yes"><path d="M5 10.5l3.2 3.2L15 7"/></svg></div>
@@ -237,15 +104,17 @@ nav.toc .pill{position:absolute;top:10px;left:0;height:31px;border-radius:999px;
           <div class="why">plain-words result</div>
         </div>
       </div>
-      <div class="grid" style="margin-top:14px"><div class="good"><b>Works</b><small>tinted card, ink text</small></div><div class="warn"><b>Caution</b><small>why</small></div><div class="dead"><b>Closed</b><small>red outline</small></div></div>
+      <div class="grid" style="margin-top:28px"><div class="good"><b>Works</b><small>why</small></div><div class="warn"><b>Caution</b><small>why</small></div><div class="dead"><b>Closed</b><small>why</small></div></div>
     </details>
-    <details><summary>Everyone on the list · 2 rows</summary>
+    <details><summary>Who is on the list?</summary>
       <table data-filter><thead><tr><th>Person</th><th data-facet>Status</th><th>Since</th></tr></thead><tbody>
         <tr><td><div class="who"><span class="av">AB</span><span><b>Ada Byron</b><small>Role at company</small></span></div></td><td><span class="chip good">Left</span></td><td data-sort="2013">2013-16</td></tr>
         <tr><td><div class="who"><span class="av">CD</span><span><b>Cy Dalton</b><small>Role at company</small></span></div></td><td><span class="chip">Still there</span></td><td data-sort="2019">2019-now</td></tr>
       </tbody></table>
     </details>
-    <details><summary>Method and sources</summary><div class="src"><a href="https://example.com">Source</a></div></details>
+    <!-- a follow-up changes the answer on top; what it replaced goes here, newest first -->
+    <details id="earlier"><summary>What did we think before?</summary><ul class="list"><li>2 Jan: No, the price could rise every year.</li></ul></details>
+    <details><summary>Where does this come from?</summary><p class="src"><a href="https://example.com">Source</a></p></details>
   </section>
 </div>
 <script>
@@ -324,132 +193,23 @@ document.querySelectorAll("table:not([data-plain])").forEach((t) => {
   (t.closest(".tscroll") || t).before(bar);
   apply();
 });
-/* Links that leave the page open in a new tab, so the report stays open behind them. In-page jumps (#...) stay put. */
-for (const a of document.querySelectorAll('a[href]:not([href^="#"])')) { a.target = "_blank"; a.rel = "noopener"; }
-/* In-page jumps (#...) scroll without adding a history entry: a tab with one entry is one a page may close (Close tab on decision pages). */
-document.addEventListener("click", (e) => {
-  const a = e.target.closest('a[href^="#"]');
-  if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-  const t = document.getElementById(decodeURIComponent(a.hash.slice(1)));
-  if (!t) return;
-  e.preventDefault();
-  t.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  if (!t.hasAttribute("tabindex")) t.setAttribute("tabindex", "-1");
-  t.focus({ preventScroll: true });
-  history.replaceState(null, "", a.hash);
-  dispatchEvent(new HashChangeEvent("hashchange"));
-});
-/* Hover help: every [data-tip] gets a box on hover (mouse), keyboard focus, or tap (tap again or tap elsewhere to close). SVG nodes become focusable. */
-(() => {
-  const els = [...document.querySelectorAll("[data-tip]")];
-  if (!els.length) return;
-  const box = Object.assign(document.createElement("div"), { className: "tip", id: "tip", hidden: true });
-  box.setAttribute("role", "tooltip");
-  document.body.append(box);
-  let cur = null;
-  const show = (el) => {
-    cur = el;
-    box.replaceChildren(...el.dataset.tip.split("\n").map((line) => {
-      const d = document.createElement("div"), m = line.match(/^(\w[\w ]{0,15}):\s*(.*)$/);
-      if (m) d.append(Object.assign(document.createElement("b"), { textContent: `${m[1]}: ` }), m[2]); else d.textContent = line;
-      return d;
-    }));
-    box.hidden = false;
-    const r = el.getBoundingClientRect(), b = box.getBoundingClientRect();
-    box.style.left = `${Math.min(Math.max(8, r.left + r.width / 2 - b.width / 2), innerWidth - b.width - 8)}px`;
-    box.style.top = `${r.top - b.height - 8 > 8 ? r.top - b.height - 8 : r.bottom + 8}px`;
-  };
-  const hide = () => { cur = null; box.hidden = true; };
-  for (const el of els) {
-    if (!el.matches("a,button,input,select,textarea,[tabindex]")) el.setAttribute("tabindex", "0");
-    el.setAttribute("aria-describedby", "tip");
-    let pt = "mouse", was = false;
-    el.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && show(el));
-    el.addEventListener("pointerleave", (e) => e.pointerType === "mouse" && hide());
-    el.addEventListener("pointerdown", (e) => { pt = e.pointerType; was = cur === el; });
-    el.addEventListener("click", () => { if (pt !== "mouse") (was ? hide() : show(el)); });
-    el.addEventListener("focus", () => show(el));
-    el.addEventListener("blur", hide);
-  }
-  addEventListener("scroll", () => cur && show(cur), { passive: true });
-  document.addEventListener("keydown", (e) => e.key === "Escape" && hide());
-})();
-/* Nav: mark the section in view. */
-(() => {
-  const links = [...document.querySelectorAll("nav.toc a")];
-  if (!links.length || !("IntersectionObserver" in window)) return;
-  const io = new IntersectionObserver((es) => {
-    for (const e of es) if (e.isIntersecting) for (const a of links) a.classList.toggle("on", a.hash === `#${e.target.id}`);
-  }, { rootMargin: "-35% 0px -60% 0px" });
-  for (const s of document.querySelectorAll("section[id]")) io.observe(s);
-})();
-/* Rounds (see nav.rounds in the CSS): show the round that holds the URL's #id, else the first (newest). Tab links and any in-page
-   jump into another round switch to it, so page.html#round-2 or #round-2-compare opens straight on that round. With a wall (#decided)
-   the page opens on it, unless the newest round has a question waiting. */
-(() => {
-  const rounds = [...document.querySelectorAll(".round[id]")];
-  if (!rounds.length) return;
-  const show = () => {
-    const t = document.getElementById(decodeURIComponent(location.hash.slice(1)));
-    const wall = document.querySelector("#decided");
-    const th = t?.closest(".round") || (wall && !rounds[0].querySelector(".opts[data-q]") ? wall : rounds[0]);
-    const moved = th.hidden;
-    for (const x of rounds) x.hidden = x !== th;
-    for (const a of document.querySelectorAll("nav.rounds a")) a.classList.toggle("on", a.hash === `#${th.id}`);
-    if (moved && t) t.scrollIntoView();
-  };
-  show();
-  addEventListener("hashchange", show);
-})();
-/* Served by scripts/collect-answers.py, the page reloads itself when its file changes or the server restarts, so a topic
-   stays in one browser tab: each new round shows up in place, as the first round tab. */
-if (location.protocol.startsWith("http")) (() => {
-  let seen;
-  const tick = () => fetch("/__prism/stamp", { cache: "no-store" }).then((r) => (r.ok ? r.text() : null), () => null).then((s) => {
-    if (s && seen && s !== seen) {
-      history.scrollRestoration = "manual";
-      history.replaceState(null, "", location.pathname); // the new round is the first tab, at the top
-      return location.reload();
-    }
-    seen = s || seen;
-    setTimeout(tick, 1000);
-  });
-  tick();
-})();
-</script>
-<script>
-/* Facelift motion (Motion from the pinned CDN). Nothing is hidden waiting for it; it only moves what is already on screen.
-   The meta line under the answer shows one line; a click shows all of it. */
-(() => {
-  const sub = document.querySelector(".sub");
-  if (sub && sub.scrollWidth > sub.clientWidth) { sub.title = "Show all"; sub.style.cursor = "pointer"; sub.addEventListener("click", () => sub.classList.add("open")); }
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  import("https://cdn.jsdelivr.net/npm/motion@14.9.0/+esm").then(({ animate }) => {
-    const ease = [0.16, 1, 0.3, 1], spring = { type: "spring", bounce: 0.2, duration: 0.45 };
-    for (const nav of document.querySelectorAll("nav.toc")) { // one per round
-      const pill = Object.assign(document.createElement("i"), { className: "pill" });
-      nav.prepend(pill); nav.classList.add("slide");
-      let first = true;
-      const move = () => {
-        const a = nav.querySelector("a.on");
-        if (!a) return animate(pill, { opacity: 0 }, { duration: 0.15 });
-        const to = { x: a.offsetLeft, width: a.offsetWidth, opacity: 1 };
-        if (first) Object.assign(pill.style, { transform: `translateX(${to.x}px)`, width: `${to.width}px`, opacity: 1 }); else animate(pill, to, spring);
-        first = false;
-      };
-      new MutationObserver(move).observe(nav, { attributes: true, subtree: true, attributeFilter: ["class"] });
-      move();
-    }
-    for (const d of document.querySelectorAll("details")) d.addEventListener("toggle", () => {
-      if (d.open) animate([...d.children].filter((c) => c.tagName !== "SUMMARY"), { opacity: [0, 1], y: [-6, 0] }, { duration: 0.35, ease });
-    });
-    addEventListener("hashchange", () => {
-      const s = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (!s) return;
-      const t = s.querySelector(".panel, .opts, table, svg") || s;
-      setTimeout(() => animate(t, { boxShadow: ["0 0 0 4px rgba(36,64,232,.22)", "0 0 0 0 rgba(36,64,232,0)"] }, { duration: 1.1, ease }), 350);
-    });
-  }).catch(() => {});
-})();
+/* Hover help: [data-tip] opens on hover, keyboard focus or tap, wherever it is on the page. */
+{const box=document.createElement("div");box.className="tip";box.hidden=true;box.setAttribute("role","tooltip");document.body.append(box);
+const ready=()=>document.querySelectorAll("[data-tip]:not([tabindex]):not(a,button,input)").forEach(e=>e.setAttribute("tabindex","0"));ready();new MutationObserver(ready).observe(document.body,{childList:true,subtree:true});
+const tip=e=>{const t=e.target.closest?.("[data-tip]");box.hidden=!t;if(!t)return;box.replaceChildren(...t.dataset.tip.split("\n").map(l=>{const d=document.createElement("div"),m=l.match(/^(\w[\w ]{0,15}): *(.*)$/);if(m){const b=document.createElement("b");b.textContent=m[1]+": ";d.append(b,m[2])}else d.textContent=l;return d}));
+  const r=t.getBoundingClientRect(),b=box.getBoundingClientRect();box.style.left=Math.max(8,Math.min(r.left+r.width/2-b.width/2,innerWidth-b.width-8))+"px";box.style.top=(r.top-b.height-8>8?r.top-b.height-8:Math.min(r.bottom+8,innerHeight-b.height-8))+"px"};
+for(const n of["pointerover","focusin","click"])document.addEventListener(n,tip);addEventListener("scroll",()=>box.hidden=true,{passive:true,capture:true});addEventListener("keydown",e=>{if(e.key==="Escape")box.hidden=true})}
+/* One dot is one real thing: data-dots="39/41". */
+for(const e of document.querySelectorAll("[data-dots]")){const[y,n]=e.dataset.dots.split("/").map(Number);e.style.setProperty("--n",Math.max(5,Math.ceil(Math.sqrt(n))));e.setAttribute("role","img");e.setAttribute("aria-label",`${y} of ${n}`);e.innerHTML=Array.from({length:n},(_,k)=>`<i class="${k<y?"y":""}"></i>`).join("")}
+/* Links that leave the page open in a new tab. In-page jumps open the fold they point into and add no history entry. */
+for(const a of document.querySelectorAll('a[href]:not([href^="#"])')){a.target="_blank";a.rel="noopener"}
+const jump=()=>{const t=document.getElementById(decodeURIComponent(location.hash.slice(1)));if(!t)return;for(let d=t.closest("details");d;d=d.parentElement.closest("details"))d.open=true;t.scrollIntoView()};
+document.addEventListener("click",e=>{const a=e.target.closest('a[href^="#"]');if(!a||e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();history.replaceState(null,"",a.hash);jump()});if(location.hash)jump();
+/* When and by whom, from the meta tags. */
+{const m=k=>document.querySelector(`meta[name="report-${k}"]`)?.content||"",d=m("date").match(/^(\d+)-(\d+)-(\d+) (\d+:\d+)/),p=document.createElement("p");p.className="made";
+p.textContent=[d&&`${+d[3]} ${"Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[d[2]-1]} ${d[1]}, ${d[4]}`,m("model"),m("effort")&&`${m("effort")} effort`].filter(Boolean).join(" \u00b7 ");document.querySelector(".wrap").append(p)}
+/* Served by scripts/collect-answers.py, the page reloads itself when its file changes. */
+if(location.protocol!=="file:"){let stamp;setInterval(()=>fetch("/__prism/stamp",{cache:"no-store"}).then(r=>r.ok?r.text():null,()=>null).then(s=>{if(!s)return;if(stamp&&s!==stamp)location.reload();stamp=s}),1000)}
 </script>
 </body>
 </html>
