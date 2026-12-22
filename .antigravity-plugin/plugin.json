@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "prism-reports",
   "displayName": "Prism Reports",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "Minimal, decision-first HTML reports, dashboards and decision pages: one style, templates, an index of every report, and render checks before handover.",
   "logo": "assets/logo.png",
   "suggestedPrompts": [
