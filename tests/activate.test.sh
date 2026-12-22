@@ -127,6 +127,7 @@ grep -q 'id="decided"' "$root/hooks/always.md" || fail "wall rule missing"
 grep -q "prism-picks" "$root/hooks/always.md" || fail "picks-in-the-page rule missing"
 grep -q "prism-picks" "$root/templates/decision-page.html" || fail "decision page does not show sent answers as decided"
 grep -q "One question per screen" "$root/templates/decision-page.html" || fail "decision page shows every question at once"
+grep -q '.opt img{max-width:100%' "$root/templates/decision-page.html" || fail "an option picture outside .preview can overflow its card"
 grep -q "cap 150" "$root/scripts/check-report.mjs" || fail "check-report has no budget for the open part of a report"
 
 # Send closes the page, git moves it, the index says so
