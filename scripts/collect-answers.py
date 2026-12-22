@@ -3,7 +3,9 @@
 
 The page sees the server (GET /__prism) and turns Copy results into Send results: one click posts the answers here.
 The answers print to stdout and the server exits, so an agent that runs this as a background command gets them the
-moment the user sends, with no copy and paste. Only the page's folder is served, on 127.0.0.1.
+moment the user sends, with no copy and paste. Served on 127.0.0.1: the docs folder, plus the files in
+the repo that a page in docs links to. The address follows the repo (/docs/reports/x.html), so a link like ../../src/a.ts
+opens that file, code as plain text.
 One chat, one tab: each page gets its own fixed port, and the open tab polls GET /__prism/stamp and reloads itself when
 the file changes or a new server starts. So a new round only rewrites the file; once the server has exited, run this
 again and the same tab picks it up (no new tab opens while one is polling). A server already on the port gets
@@ -49,6 +51,10 @@ args = ap.parse_args()
 page = pathlib.Path(args.page).resolve()
 if not page.is_file():
     sys.exit(f"Not a file: {page}")
+root = next((p for p in page.parents if (p / ".git").exists()), None)  # a worktree has a .git file
+docs = next((p for p in page.parents if p.name == "docs" and (not root or root in p.parents)), page.parent)
+root = root or docs
+home = "/" + urllib.parse.quote(page.relative_to(root).as_posix())
 answers = []
 sent = None  # the picks as data: {"round": ..., "answers": [{"q", "a", "keys", "note"}], "note": ...}
 boot = f"{os.getpid()}-{time.time_ns()}"
@@ -56,9 +62,32 @@ polled = threading.Event()
 owner = None  # this machine's Tailscale login, once the page is shared on the tailnet
 
 
+def linked(f):
+    """Outside docs, only what a page in docs links to is served: never the rest of the repo (.env, .git)."""
+    for p in docs.rglob("*.html"):
+        rel = os.path.relpath(f, p.parent)
+        if re.search(rf"""["'(](?:{re.escape(rel)}|{re.escape(urllib.parse.quote(rel))})/?["'#?)]""", p.read_text(encoding="utf-8", errors="ignore")):
+            return True
+    return False
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
-        super().__init__(*a, directory=str(page.parent), **kw)
+        super().__init__(*a, directory=str(root), **kw)
+
+    def send_head(self):
+        f = pathlib.Path(self.translate_path(self.path))
+        if f != docs and docs not in f.parents and not linked(f):
+            return self.send_error(404)
+        return super().send_head()
+
+    def guess_type(self, path):  # a browser takes a .ts for a video and downloads a .py: text it cannot draw opens as text
+        kind, f = super().guess_type(path), pathlib.Path(path)
+        if f.is_file() and f.suffix.lower() not in (".html", ".htm", ".css", ".js", ".mjs", ".json", ".svg", ".pdf"):
+            with f.open("rb") as src:
+                if b"\0" not in src.read(4096):
+                    return "text/plain; charset=utf-8"
+        return kind
 
     def log_message(self, *a):
         pass
@@ -84,6 +113,17 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             data = f"{boot}:{page.stat().st_mtime_ns if page.exists() else 0}".encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/plain")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            return self.wfile.write(data)
+        old = "/" + urllib.parse.quote(page.name)
+        if home != old and self.path.split("?")[0] in ("/", old):  # the address before 0.5.6: unsent answers move along, they are kept per address
+            data = f"""<!doctype html><script>const a = {json.dumps("answers:" + old)}, b = {json.dumps("answers:" + home)};
+try {{ for (const k of Object.keys(localStorage)) if (k.startsWith(a) && !localStorage.getItem(b + k.slice(a.length))) localStorage.setItem(b + k.slice(a.length), localStorage.getItem(k)); }} catch {{}}
+location.replace({json.dumps(home)} + location.hash);</script>""".encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
@@ -205,10 +245,10 @@ serving = threading.Thread(target=server.serve_forever, daemon=True)
 serving.start()
 share = tailnet(server.server_port)
 polled.clear()  # the check in tailnet() is not a tab
-local, name = f"http://127.0.0.1:{server.server_port}", urllib.parse.quote(page.name)
-print(f"Waiting for answers: {share[0] if share else local}/{name}", file=sys.stderr, flush=True)
+local = f"http://127.0.0.1:{server.server_port}"
+print(f"Waiting for answers: {share[0] if share else local}{home}", file=sys.stderr, flush=True)
 if not args.no_open:  # a tab already open on this page polls within a second or two: it reloads itself, so no new tab
-    threading.Thread(target=lambda: polled.wait(3) or webbrowser.open(f"{local}/{name}"), daemon=True).start()
+    threading.Thread(target=lambda: polled.wait(3) or webbrowser.open(f"{local}{home}"), daemon=True).start()
 timer = threading.Timer(args.timeout, server.shutdown)
 timer.daemon = True
 timer.start()

@@ -90,7 +90,7 @@ echo "<p>x</p>" > "$tmp/p.html"
 python3 - "$root/scripts/collect-answers.py" "$tmp/p.html" <<'PY' || fail "pasted images are not saved"
 import json, os, subprocess, sys, urllib.request
 p = subprocess.Popen([sys.executable, sys.argv[1], sys.argv[2], "--no-open", "--timeout", "20"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-url = p.stderr.readline().split(": ", 1)[1].strip().rsplit("/", 1)[0] + "/__prism"
+url = "/".join(p.stderr.readline().split(": ", 1)[1].split("/")[:3]) + "/__prism"
 png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
 import base64, shutil, tempfile
 if shutil.which("sips"):  # a TIFF pasted from a clipboard manager comes back as PNG for its thumbnail (macOS)
@@ -131,7 +131,7 @@ def index():
     return t[0]["p"][0]
 r = index(); assert r["s"] == "Open" and len(r["q"]) == 2, r
 p = subprocess.Popen([sys.executable, f"{S}/collect-answers.py", str(page), "--no-open", "--timeout", "20"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-url = p.stderr.readline().split(": ", 1)[1].strip().rsplit("/", 1)[0] + "/__prism"
+url = "/".join(p.stderr.readline().split(": ", 1)[1].split("/")[:3]) + "/__prism"
 body = {"text": "1. Which logo?: B", "answers": [{"q": "Which logo?", "a": "B </script><b>", "keys": ["B"], "note": ""}, {"q": "Ship 'it'?", "a": "", "keys": [], "note": ""}], "note": ""}
 urllib.request.urlopen(urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type": "application/json"}))
 assert "Which logo?: B" in p.communicate(timeout=10)[0]
@@ -200,12 +200,32 @@ python3 - "$root/scripts/collect-answers.py" "$tmp/c.html" <<'PY' || fail "same 
 import os, subprocess, sys, time, urllib.request
 run = lambda: subprocess.Popen([sys.executable, sys.argv[1], sys.argv[2], "--no-open", "--timeout", "20"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
 a = run(); ua = a.stderr.readline().split(": ", 1)[1].strip()
-stamp = lambda: urllib.request.urlopen(ua.rsplit("/", 1)[0] + "/__prism/stamp").read()
+stamp = lambda: urllib.request.urlopen("/".join(ua.split("/")[:3]) + "/__prism/stamp").read()
 s1 = stamp(); os.utime(sys.argv[2], (time.time() + 5,) * 2); assert stamp() != s1, "file change does not change the stamp"
 b = run(); ub = b.stderr.readline().split(": ", 1)[1].strip()
 assert ua == ub, (ua, ub)
 assert "Handed over" in a.communicate(timeout=10)[1]
 b.kill()
+PY
+
+# a served page's links open the repo's own files, and nothing that no page links to
+mkdir -p "$tmp/repo/.git" "$tmp/repo/src" "$tmp/repo/docs/reports"
+python3 - "$root/scripts/collect-answers.py" "$tmp/repo" <<'PY' || fail "local links are broken on a served page"
+import pathlib, subprocess, sys, urllib.error, urllib.parse, urllib.request
+S, r = sys.argv[1], pathlib.Path(sys.argv[2])
+(r / "src/a b.ts").write_text("const שלום = 1;\n"); (r / "src/other.ts").write_text("x"); (r / ".env").write_text("KEY=1")
+(r / "docs/index.html").write_text("hub"); (r / "docs/reports/p.html").write_text('<a href="../../src/a%20b.ts#L1">a</a><a href="../index.html">hub</a>')
+p = subprocess.Popen([sys.executable, S, str(r / "docs/reports/p.html"), "--no-open", "--timeout", "20"], stderr=subprocess.PIPE, stdout=subprocess.DEVNULL, text=True)
+url = p.stderr.readline().split(": ", 1)[1].strip()
+def get(link):
+    try: a = urllib.request.urlopen(urllib.parse.urljoin(url, link)); return a.status, a.headers["Content-Type"], a.read().decode()
+    except urllib.error.HTTPError as e: return e.code, "", ""
+assert url.endswith("/docs/reports/p.html"), url
+assert get("../../src/a%20b.ts") == (200, "text/plain; charset=utf-8", "const שלום = 1;\n"), get("../../src/a%20b.ts")
+assert get("../index.html")[2] == "hub"
+assert [get(u)[0] for u in ("../../src/other.ts", "../../.env", "/.git/", "/src/", "../../../x")] == [404] * 5
+assert "/docs/reports/p.html" in get("/p.html")[2]  # the address before 0.5.6
+p.kill()
 PY
 
 # Tailscale running: the printed URL is the shared one, only the owner gets in, and the share ends with the server
