@@ -13,6 +13,6 @@ Short version:
 
 Developing this repo: `sh tests/activate.test.sh`, and `node tests/pages.test.mjs` from a folder where Playwright resolves; enable the version guard once with `git config core.hooksPath .githooks`.
 
-A change that older pages must be rewritten for bumps `report-prism` in all three templates; sessions in repos with older pages then offer the rewrite.
+A change that older pages must be rewritten for bumps `report-prism` in all three templates; sessions in repos with older pages then offer the rewrite. Any smaller change to `decision-page.html` reaches finished pages with `scripts/refresh-page.py`.
 
 Release flow: commit, push to `main` (the pre-push hook bumps both `.claude-plugin/plugin.json` and `.antigravity-plugin/plugin.json` when plugin content changed and asks you to push again). Installs come from GitHub with auto-update; to load a change right away in Claude Code: `claude plugin marketplace update prism-reports && claude plugin update prism-reports@prism-reports`, or in Antigravity: `agy plugin install https://github.com/kaminskypavel/prism-reports` (or `agy plugin install .` locally), then start a new session. Never edit the installed copy under `~/.claude/plugins` or `~/.gemini/config/plugins`, or keep copies in `~/.claude`.

@@ -165,7 +165,13 @@ assert r["Money"]["a"] == "Yes, once Dana confirms two terms." and not r["Money"
 for f in d.glob("2026*"): assert f.read_text().count('class="report-back" href="index.html">All designs<') == 1, f
 before = page.read_text(); index(); assert page.read_text() == before, "a second run changes the page"
 subprocess.run([sys.executable, f"{S}/collect-answers.py", str(page), "--chat", json.dumps({q: "A" for q in r["Brand"]["q"]})], check=True, capture_output=True)
-assert '{"round-2":' in page.read_text(); r = index(); assert r["Brand"]["s"] == "Decided" and not r["Brand"]["q"], r
+assert '{"round-2":' in page.read_text()
+run = lambda: subprocess.run([sys.executable, f"{S}/refresh-page.py", str(d)], check=True, capture_output=True, text=True).stdout
+full = page.read_text().replace("</head>", "<style>.mine{}</style>\n</head>"); engine = "/* The engine:"
+page.write_text(full.replace(engine, "/* old engine")); run(); got = page.read_text()
+assert engine in got and "old engine" not in got and all(x in got for x in ('content="Brand"', ".mine{}", '{"round-2":', ">All designs<")) and got.count('id="page"') == full.count('id="page"'), "refresh lost something"
+assert run() == "", "a second refresh changes the page"
+r = index(); assert r["Brand"]["s"] == "Decided" and not r["Brand"]["q"], r
 PY
 echo "<p>x</p>" > "$tmp/c.html"
 python3 - "$root/scripts/collect-answers.py" "$tmp/c.html" <<'PY' || fail "same port per page or handover broken"
