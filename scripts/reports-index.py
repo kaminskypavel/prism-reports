@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build <reports_dir>/index.html (one coloured cover per theme, with search) and give every report a back link to it.
+"""Build <reports_dir>/index.html (one coloured cover per theme, search, and a table of every page to sort, group and filter) and give every report a back link to it.
 
 Usage:
   python3 ~/.claude/templates/reports-index.py <reports_dir> [--title Designs] [--fixed] [--topics topics.json] [--themes themes.json]
@@ -140,16 +140,28 @@ h2{letter-spacing:-.022em;line-height:1.1;text-wrap:balance}
 .true small{display:block;font-weight:500;font-size:13px;color:#4b4b47}
 .pg li{border-top:1px solid var(--line);padding:9px 0}.pg li>a{display:flex;justify-content:space-between;gap:16px;text-decoration:none}.pg li>a:hover{text-decoration:underline;text-underline-offset:3px}.pg small{color:var(--mute);font-size:13px;white-space:nowrap}
 .tabs{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:13px;color:var(--mute)}.tabs a{text-decoration:none}.tabs a:hover{color:var(--ink);text-decoration:underline}
-details{margin-top:18px}summary{cursor:pointer;color:#4b4b47;padding:8px 0}.res h2{font-size:15px;margin:22px 0 8px}.res h2 span{background:var(--b);color:var(--f);border-radius:7px;padding:5px 10px;display:inline-block}
-.foot{font-size:14px;color:var(--mute);padding-block:8px 40px}#v{min-height:60vh}
+details{margin-top:18px}summary{cursor:pointer;color:#4b4b47;padding:8px 0}
+/* every page: one table, grouped by theme until the reader picks another way */
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 8px}.bar h2{font-size:22px;margin-right:auto}.bar input{flex:0 1 240px;margin:0;padding:8px 12px}#n{color:var(--mute);font-size:14px}
+select{font:inherit;font-size:15px;color:inherit;background:#fff;border:1.5px solid #85857f;border-radius:10px;padding:8px 10px;max-width:200px}
+table{width:100%;border-collapse:collapse;font-size:15px}td,.hd th{text-align:left;padding:9px 14px 9px 0;border-top:1px solid var(--line);vertical-align:top}td:last-child,.hd th:last-child{padding-right:0;text-align:right;white-space:nowrap}
+.hd th{border:0;padding-block:4px}th button{font:inherit;color:inherit;background:none;border:0;padding:4px 0;cursor:pointer}.hd button{font-size:13px;font-weight:600;color:var(--mute)}.hd button:hover,.hd [aria-sort] button{color:var(--ink)}
+.hd [aria-sort] button::after{content:"";display:inline-block;width:6px;height:6px;margin:0 2px 2px 7px;border:solid;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}.hd [aria-sort=ascending] button::after{transform:rotate(225deg);margin-bottom:-1px}
+.gr th{text-align:left;padding:20px 0 8px}.gr button{font-size:15px;font-weight:650}.gr b{display:inline-block;border-radius:7px;padding:5px 10px;background:var(--b,#ecece8);color:var(--f,var(--ink))}.gr i{font-style:normal;font-weight:500;color:var(--mute);margin-left:8px}
+td a{text-decoration:none}td>a:first-child{font-weight:550}td a:hover{text-decoration:underline;text-underline-offset:3px}td.m{color:var(--mute);font-size:14px}td.open{color:var(--ink);font-weight:650}.no-n .n,.no-k .k,.no-s .s{display:none}
+.foot{font-size:14px;color:var(--mute);padding-block:28px 40px}
 @media(max-width:1000px){.g{grid-template-columns:1fr 1fr}.c{grid-column:auto!important}.w3.has>*:not(.pic),.w6.has>*:not(.pic){max-width:none}.c.has{padding-bottom:160px}.c .pic,.w3 .pic,.w6 .pic,.w3 .pic.cut,.w6 .pic.cut{left:24px;right:24px;bottom:-6px;width:auto;height:138px}}
-@media(max-width:600px){.wrap{padding-inline:14px}header{padding-block:12px;gap:14px;flex-wrap:wrap}.g{grid-template-columns:minmax(0,1fr);gap:10px}.c,.c.has,.c.w3.has{min-height:0}.c{padding:18px}.hero .wrap{grid-template-columns:minmax(0,1fr);gap:0}.hero h2{font-size:34px}.hero .tx{padding-block:20px 16px}.hero .pic{height:160px;justify-self:center}.ask a{font-size:15px;padding:10px 13px}}
+@media(max-width:600px){.wrap{padding-inline:14px}header{padding-block:12px;gap:14px;flex-wrap:wrap}.g{grid-template-columns:minmax(0,1fr);gap:10px}.c,.c.has,.c.w3.has{min-height:0}.c{padding:18px}.hero .wrap{grid-template-columns:minmax(0,1fr);gap:0}.hero h2{font-size:34px}.hero .tx{padding-block:20px 16px}.hero .pic{height:160px;justify-self:center}.ask a{font-size:15px;padding:10px 13px}.bar h2,.bar input{flex:1 1 100%;max-width:none}select{flex:1 1 30%;min-width:0;font-size:16px}table .k,table .n{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <header class="wrap">{{UP}}<h1><a href="#">{{TITLE}}</a></h1><input id="q" type="search" aria-label="Search the pages" placeholder="Search"></header>
-<main id="v"></main>{{FOOT}}
+<main><div id="v"></div>
+<section class="wrap" id="all"><div class="bar"><h2>All pages</h2><span id="n" role="status"></span><input id="q2" type="search" aria-label="Search this table" placeholder="Search this table">
+<select id="by" aria-label="Group by"><option value="n">By theme</option><option value="k">By topic</option><option value="s">By state</option><option value="d">By month</option><option value="">No groups</option></select>
+<select id="ft" aria-label="Filter by theme"><option value="">All themes</option></select><select id="fs" aria-label="Filter by state"><option value="">All states</option></select></div>
+<table id="t"></table></section></main>{{FOOT}}
 <script>
-const T={{DATA}},SPAN={{SPANS}},q=document.getElementById("q"),v=document.getElementById("v");
+const T={{DATA}},SPAN={{SPANS}},[q,v,q2,by,ft,fs,tb,n]=["q","v","q2","by","ft","fs","t","n"].map(x=>document.getElementById(x));
 const e=s=>s.replace(/[&<>"]/g,c=>"&#"+c.charCodeAt()+";"),V=t=>`style="--b:${t.bg};--f:${t.fg}"`;
 const age=d=>(Date.now()-new Date(d.replace(" ","T")))/864e5,day=d=>{const x=new Date(d.replace(" ","T"));return isNaN(x)?"":x.toLocaleDateString("en-GB",{day:"numeric",month:"short"})};
 const src=p=>e(p.split("/").map(encodeURIComponent).join("/")),ln=p=>`href="${src(p.u)}" target="_blank" rel="noopener" dir="auto"`;
@@ -163,11 +175,27 @@ const pic=t=>t.im?`<div class="pic ${t.cut?"cut":""}"><img src="${src(t.im)}" al
 const ask=(t,max)=>t.wait.length?`<div class="ask">${t.wait.slice(0,max).map(p=>`<a ${ln(p)}><span>${e(label(p))}</span></a>`).join("")}${t.wait.length>max?`<a class="more" href="#${t.k}">${t.wait.length-max} more</a>`:""}</div>`:"";
 const pages=x=>`<ul class="pg">${x.map(p=>`<li><a ${ln(p)}><span>${e(p.t)}</span><small>${[p.s,day(p.d)].filter(Boolean).join(" · ")}</small></a>${p.tabs.length?`<span class="tabs">${p.tabs.map(([h,x])=>`<a href="${src(p.u)+e(h)}" target="_blank" rel="noopener">${e(x)}</a>`).join("")}</span>`:""}</li>`).join("")}</ul>`;
 const home=()=>`<div class="wrap g">${T.map((t,i)=>{const w=SPAN[i],im=t.im&&!(w==2&&t.wait.length);return`<section class="c w${w} ${im?"has":""}" style="--b:${t.bg};--f:${t.fg};grid-column:span ${w}"><h2><a href="#${t.k}">${e(t.n)}</a></h2>${t.line?`<p dir="auto">${e(t.line)}</p>`:""}${ask(t,w==2?3:4)}${im?pic(t):""}</section>`}).join("")}</div>`;
-const theme=t=>`<div ${V(t)}><section class="hero"><div class="wrap"><div class="tx"><a class="back" href="#">All themes</a><h2>${e(t.n)}</h2>${t.line?`<p dir="auto">${e(t.line)}</p>`:""}${ask(t,99)}</div>${pic(t)}</div></section><div class="wrap">${t.now.length?`<div class="true">${t.now.map(p=>`<a class="${p.c?"":"no"}" ${ln(p)}>${p.c?`<img src="${src(p.c)}" alt="" loading="lazy">`:""}<span>${e(p.now||p.t)}${p.s?`<small>${p.s}</small>`:""}</span></a>`).join("")}</div>`:""}${t.old.length?`<details><summary>Old questions, maybe answered (${t.old.length})</summary>${pages(t.old)}</details>`:""}<details ${t.now.length||t.wait.length?"":"open"}><summary>All pages (${t.p.length})</summary>${pages(t.p)}</details></div></div>`;
-const find=s=>T.map(t=>[t,t.p.filter(p=>[p.t,p.a,p.now,p.topic,...p.q].join(" ").toLowerCase().includes(s))]).filter(x=>x[1].length);
-function go(){const s=q.value.trim().toLowerCase(),t=T.find(x=>"#"+x.k==decodeURIComponent(location.hash));
-v.innerHTML=s?`<div class="wrap res">${find(s).map(([t,x])=>`<div ${V(t)}><h2><span>${e(t.n)}</span></h2>${pages(x)}</div>`).join("")||"<h2>Nothing found</h2>"}</div>`:t?theme(t):home()}
-q.oninput=go;addEventListener("hashchange",()=>{q.value="";go();scrollTo(0,0)});go();
+const theme=t=>`<div ${V(t)}><section class="hero"><div class="wrap"><div class="tx"><a class="back" href="#">All themes</a><h2>${e(t.n)}</h2>${t.line?`<p dir="auto">${e(t.line)}</p>`:""}${ask(t,99)}</div>${pic(t)}</div></section><div class="wrap">${t.now.length?`<div class="true">${t.now.map(p=>`<a class="${p.c?"":"no"}" ${ln(p)}>${p.c?`<img src="${src(p.c)}" alt="" loading="lazy">`:""}<span>${e(p.now||p.t)}${p.s?`<small>${p.s}</small>`:""}</span></a>`).join("")}</div>`:""}${t.old.length?`<details><summary>Old questions, maybe answered (${t.old.length})</summary>${pages(t.old)}</details>`:""}</div></div>`;
+// the table: P = every page; COL = what each column sorts by; NAME = the group a page falls in; ORD = the order of the groups
+const P=T.flatMap(t=>t.p.map(p=>({...p,th:t}))),ST=["Open","Answered","Decided","Built","Live",""],shut=new Set;let sort="d",dir=-1;
+const COL={t:p=>p.t.toLowerCase(),n:p=>p.th.n,k:p=>p.topic.toLowerCase(),s:p=>ST.indexOf(p.s),d:p=>p.d},HEAD={t:"Page",n:"Theme",k:"Topic",s:"State",d:"Date"};
+const month=d=>{const x=new Date(d.slice(0,7)+"-01T00:00");return isNaN(x)?"No date":x.toLocaleDateString("en-GB",{month:"long",year:"numeric"})};
+const NAME={n:p=>p.th.n,k:p=>p.topic,s:p=>p.s||"No state",d:p=>month(p.d),"":()=>""},ORD={n:p=>T.indexOf(p.th),k:COL.k,s:COL.s,d:p=>-p.d.slice(0,7).replace("-",""),"":()=>0};
+const cmp=(f,m=1)=>(a,b)=>{const x=f(a),y=f(b);return((x>y)-(x<y))*m};
+const row=p=>`<tr><td><a ${ln(p)}>${e(p.t)}</a>${p.tabs.length?`<span class="tabs">${p.tabs.map(([h,x])=>`<a href="${src(p.u)+e(h)}" target="_blank" rel="noopener">${e(x)}</a>`).join("")}</span>`:""}</td><td class="n m">${e(p.th.n)}</td><td class="k m">${p.topic=="Unsorted"?"":e(p.topic)}</td><td class="s m ${p.s=="Open"?"open":""}">${p.s}</td><td class="m">${day(p.d)}</td></tr>`;
+function table(){const s=q2.value.trim().toLowerCase(),g=by.value,G=new Map;
+const R=P.filter(p=>(!ft.value||p.th.k==ft.value)&&(!fs.value||(p.s||"-")==fs.value)&&(!s||[p.t,p.a,p.now,p.topic,p.th.n,...p.q].join(" ").toLowerCase().includes(s))).sort(cmp(COL[sort],dir));
+for(const p of [...R].sort(cmp(ORD[g]))){const k=NAME[g](p);G.has(k)||G.set(k,[]);G.get(k).push(p)}
+n.textContent=R.length<P.length?`${R.length} of ${P.length}`:"";
+tb.className=(g=="n"||ft.value?"no-n ":"")+(g=="k"?"no-k ":"")+(g=="s"||fs.value?"no-s":"");
+tb.innerHTML=`<thead><tr class="hd">${Object.keys(HEAD).map(c=>`<th class="${c}" ${c==sort?`aria-sort="${dir>0?"ascending":"descending"}"`:""}><button data-c="${c}">${HEAD[c]}</button></th>`).join("")}</tr></thead>`+([...G].map(([k,x])=>`<tbody>${g?`<tr class="gr"><th colspan="5" scope="rowgroup"><button data-g="${e(k)}" aria-expanded="${!shut.has(k)}"><b ${g=="n"?V(x[0].th):""}>${e(k)}</b><i>${x.length}</i></button></th></tr>`:""}${g&&shut.has(k)?"":x.map(row).join("")}</tbody>`).join("")||`<tbody><tr><td colspan="5">Nothing found</td></tr></tbody>`)}
+tb.onclick=x=>{const b=x.target.closest("button");if(!b)return;const {c,g}=b.dataset;if(c){dir=c==sort?-dir:c=="d"?-1:1;sort=c}else shut.has(g)?shut.delete(g):shut.add(g);table();[...tb.querySelectorAll("button")].find(y=>c?y.dataset.c==c:y.dataset.g==g)?.focus()};
+ft.innerHTML+=T.map(t=>`<option value="${t.k}">${e(t.n)}</option>`).join("");fs.innerHTML+=ST.filter(x=>P.some(p=>p.s==x)).map(x=>`<option value="${x||"-"}">${x||"No state"}</option>`).join("");
+// the search on top looks everywhere and takes the covers away; the one on the table narrows what the table shows
+function go(){const t=T.find(x=>"#"+x.k==decodeURIComponent(location.hash));v.hidden=false;v.innerHTML=t?theme(t):home();ft.value=t?t.k:"";by.value=t?"":"n";table()}
+q.oninput=()=>{q2.value=q.value;if(!q.value.trim())return go();v.hidden=true;ft.value=fs.value="";by.value="n";table()};
+q2.oninput=()=>{if(v.hidden)q.value=q2.value;table()};by.onchange=ft.onchange=fs.onchange=table;
+addEventListener("hashchange",()=>{q.value=q2.value=fs.value="";go();scrollTo(0,0)});go();
 </script></body></html>"""
 
 

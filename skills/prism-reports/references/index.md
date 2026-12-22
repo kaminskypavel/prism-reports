@@ -17,7 +17,7 @@ Every page goes in the current repository's `docs/` folder, in the section that 
 
 ## Indexes
 
-Every folder of HTML pages has an `index.html`: one coloured cover per theme, search on top. A cover shows what is true now in that theme, a real picture from its pages, and a white button for every question that still waits for the user (the last 7 days; older ones fold under "Old questions, maybe answered"). A cover opens its theme: the newest answer of each topic, then all pages, folded. Every page has a back link to it at the top. The handover always links the index too.
+Every folder of HTML pages has an `index.html`: one coloured cover per theme, search on top. A cover shows what is true now in that theme, a real picture from its pages, and a white button for every question that still waits for the user (the last 7 days; older ones fold under "Old questions, maybe answered"). A cover opens its theme: the newest answer of each topic. Under the covers (and under a theme) sits one table of every page: search, sort by any column, group (theme by default, topic, state, month, none), filter by theme and state. The search on top looks everywhere and takes the covers away. Every page has a back link to it at the top. The handover always links the index too.
 
 Each page says where it belongs in its head:
 

@@ -128,6 +128,7 @@ grep -q "prism-picks" "$root/hooks/always.md" || fail "picks-in-the-page rule mi
 grep -q "prism-picks" "$root/templates/decision-page.html" || fail "decision page does not show sent answers as decided"
 grep -q "One question per screen" "$root/templates/decision-page.html" || fail "decision page shows every question at once"
 grep -q '.opt img{max-width:100%' "$root/templates/decision-page.html" || fail "an option picture outside .preview can overflow its card"
+for x in 'id="q2"' 'id="by"' 'id="ft"' 'id="fs"' 'data-c='; do grep -q "$x" "$root/scripts/reports-index.py" || fail "index table lost its search, group, filter or sort ($x)"; done
 grep -q "cap 150" "$root/scripts/check-report.mjs" || fail "check-report has no budget for the open part of a report"
 
 # Send closes the page, git moves it, the index says so
