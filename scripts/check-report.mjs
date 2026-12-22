@@ -3,8 +3,8 @@
 // and writes full-page screenshots. Run from a folder where @playwright/test (or playwright) resolves.
 // Usage: node check-report.mjs <page.html> [out-dir]
 import { createRequire } from "node:module";
-import { resolve, basename, dirname } from "node:path";
-import { mkdirSync } from "node:fs";
+import { resolve, basename, dirname, join } from "node:path";
+import { mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 
 const [file, outArg] = process.argv.slice(2);
@@ -20,9 +20,14 @@ const url = `file://${resolve(file)}`;
 // --use-mock-keychain: Chrome for Testing otherwise asks for the macOS keychain on every launch.
 const browser = await chromium.launch({ args: ["--use-mock-keychain"] });
 let failed = false;
+// Links from the other pages under docs/ into this one (page.html#round-3) must still land on something.
+const lost = [], docs = resolve(file).match(/^.*?\/docs(?=\/)/)?.[0], html = readFileSync(file, "utf8");
+if (docs) for (const f of readdirSync(docs, { recursive: true }).filter((f) => f.endsWith(".html") && !/(^|\/)(index\.html$|node_modules\/)/.test(f) && join(docs, f) !== resolve(file)))
+  for (const [, to, id] of readFileSync(join(docs, f), "utf8").matchAll(/["']([^"'#\s]*\.html)#([\w-]+)["']/g))
+    if (resolve(docs, dirname(f), to) === resolve(file) && !new RegExp(`\\bid"?\\s*[=:]\\s*"${id}"`).test(html)) lost.push(`links: ${f} links to #${id} here, which is gone; on a decision page give that round "id": "${id}"`);
 for (const [w, h] of [[1440, 900], [390, 844]]) {
   const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: w < 500, hasTouch: w < 500 });
-  const errors = [];
+  const errors = w > 500 ? [...lost] : [];
   page.on("pageerror", (e) => errors.push(String(e)));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   await page.goto(url);
@@ -58,7 +63,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
         if (q.opts && [q.rec ?? []].flat().some((k) => !q.opts[k])) out.push(`data: "${q.q}" recommends an option that is not there`);
         for (const o of q.opts || []) { over("an option name", o.n, 5); over("an option line", o.l, 14); for (const x of [o.up ?? [], o.down ?? []].flat()) over("a pro or con", x, 8); }
       }
-      for (const g of D.decided || []) { over("a decided answer", g.now, 9); if (!g.rounds?.length) out.push(`data: "${g.n}" has no rounds`); }
+      for (const g of D.decided || []) { over("a decided answer", g.now, 9); for (const r of g.rounds || []) over("a round's answer", r.a, 20); if (!g.rounds?.length) out.push(`data: "${g.n}" has no rounds`); }
       for (const i of document.images) if (i.complete && !i.naturalWidth) out.push(`picture missing: ${i.getAttribute("src")}`);
       return out;
     }

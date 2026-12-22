@@ -2,7 +2,7 @@
 // Run from a folder where @playwright/test resolves: node <repo>/tests/pages.test.mjs
 import { createRequire } from "node:module";
 import { spawn, spawnSync } from "node:child_process";
-import { copyFileSync, mkdtempSync, readFileSync, writeFileSync, existsSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -55,4 +55,16 @@ const old = join(dir, "old.html"), check = () => spawnSync("node", [join(root, "
 let src = readFileSync(join(root, "templates/daylight-report.html"), "utf8").replace("Report title", "Hosting").replace('"Theme"', '"Money"').replace('"Topic"', '"Hosting"').replace('"What is true now"', '"Two terms left"').replace("YYYY-MM-DD HH:MM", "2026-01-02");
 writeFileSync(old, src); assert.match(check().stdout, /report-model[^]*report-effort/);
 writeFileSync(old, src.replace(/<meta name="report-(model|effort)".*\n/g, "")); const r = check(); assert.equal(r.status, 0, r.stdout);
+// a decided round: many pictures wrap and open full size, Find reads tables, an old #round link opens its round, a dead one is reported
+const docs = join(dir, "docs"); mkdirSync(docs); const long = join(docs, "long.html"), px = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><rect width="800" height="500" fill="red"/></svg>');
+const data = { round: "r", questions: [], decided: [{ n: "Army", now: "Five", rounds: [{ id: "round-3", q: "Which?", a: "Five of them", img: Array(5).fill([px, "x"]) }, { q: "Cost?", a: "Low", html: "<table><tr><td>walrus</td></tr></table>" }] }] };
+writeFileSync(long, readFileSync(join(root, "templates/decision-page.html"), "utf8").replace(/(id="page">)[^]*?(<\/script>)/, (_, a, z) => a + JSON.stringify(data).replaceAll("<", "\\u003c") + z));
+writeFileSync(join(docs, "other.html"), '<a href="long.html#round-3">a</a><a href="long.html#round-9">b</a>');
+const b2 = await chromium.launch({ args: ["--use-mock-keychain"] }), p2 = await b2.newPage({ viewport: { width: 1440, height: 900 } });
+await p2.goto(`file://${long}#round-3`); await p2.waitForTimeout(700);
+assert((await p2.locator(".see .gal img").first().boundingBox()).width > 220);
+await p2.locator(".see .gal img").nth(4).click(); assert.equal(await p2.locator("dialog[open] img").count(), 1); await p2.keyboard.press("Escape");
+await p2.fill(".find input", "walrus"); await p2.waitForTimeout(500); assert.match(await p2.locator(".rn:visible").first().textContent(), /Cost/); await b2.close();
+const dead = spawnSync("node", [join(root, "scripts/check-report.mjs"), long, dir], { encoding: "utf8" }).stdout;
+assert.match(dead, /#round-9 here/); assert.doesNotMatch(dead, /#round-3 here/);
 console.log("ok");
