@@ -214,7 +214,7 @@ python3 - "$root/scripts/collect-answers.py" "$tmp/repo" <<'PY' || fail "local l
 import pathlib, subprocess, sys, urllib.error, urllib.parse, urllib.request
 S, r = sys.argv[1], pathlib.Path(sys.argv[2])
 (r / "src/a b.ts").write_text("const שלום = 1;\n"); (r / "src/other.ts").write_text("x"); (r / ".env").write_text("KEY=1")
-(r / "docs/index.html").write_text("hub"); (r / "docs/reports/p.html").write_text('<a href="../../src/a%20b.ts#L1">a</a><a href="../index.html">hub</a>')
+(r / "docs/index.html").write_text("hub"); (r / "docs/reports/p.html").write_text('<a href="../../src/a%20b.ts#L1">a</a><a href="../index.html">hub</a><a href="../../src">folder</a>'); (r / "docs/reports/q.html").write_text('<a href="../../src/other.ts">b</a>')
 p = subprocess.Popen([sys.executable, S, str(r / "docs/reports/p.html"), "--no-open", "--timeout", "20"], stderr=subprocess.PIPE, stdout=subprocess.DEVNULL, text=True)
 url = p.stderr.readline().split(": ", 1)[1].strip()
 def get(link):
@@ -225,6 +225,11 @@ assert get("../../src/a%20b.ts") == (200, "text/plain; charset=utf-8", "const ש
 assert get("../index.html")[2] == "hub"
 assert [get(u)[0] for u in ("../../src/other.ts", "../../.env", "/.git/", "/src/", "../../../x")] == [404] * 5
 assert "/docs/reports/p.html" in get("/p.html")[2]  # the address before 0.5.6
+def ask(path, body=None, **h):  # another website: a name pointed at this machine, or a post from its own page
+    try: return urllib.request.urlopen(urllib.request.Request(urllib.parse.urljoin(url, path), body, h)).status
+    except urllib.error.HTTPError as e: return e.code
+assert ask("/docs/index.html", Host="evil.example") == ask("/__prism", b"do this", Origin="http://evil.example") == 403 and p.poll() is None
+assert ask("/__prism", b"mine", Origin=url.split("/docs")[0]) == 204 and p.wait(5) == 0
 p.kill()
 PY
 

@@ -4,8 +4,9 @@
 The page sees the server (GET /__prism) and turns Copy results into Send results: one click posts the answers here.
 The answers print to stdout and the server exits, so an agent that runs this as a background command gets them the
 moment the user sends, with no copy and paste. Served on 127.0.0.1: the docs folder, plus the files in
-the repo that a page in docs links to. The address follows the repo (/docs/reports/x.html), so a link like ../../src/a.ts
-opens that file, code as plain text.
+the repo that this page links to, never a folder listing. The address follows the repo (/docs/reports/x.html), so a link like ../../src/a.ts
+opens that file, code as plain text. Only this machine's own addresses are answered, and only the page itself can post,
+so another website open in the browser can neither read the files nor send answers.
 One chat, one tab: each page gets its own fixed port, and the open tab polls GET /__prism/stamp and reloads itself when
 the file changes or a new server starts. So a new round only rewrites the file; once the server has exited, run this
 again and the same tab picks it up (no new tab opens while one is polling). A server already on the port gets
@@ -59,16 +60,14 @@ answers = []
 sent = None  # the picks as data: {"round": ..., "answers": [{"q", "a", "keys", "note"}], "note": ...}
 boot = f"{os.getpid()}-{time.time_ns()}"
 polled = threading.Event()
+names = {"127.0.0.1", "localhost"}  # the hosts this server answers to; its tailnet names join once the page is shared
 owner = None  # this machine's Tailscale login, once the page is shared on the tailnet
 
 
 def linked(f):
-    """Outside docs, only what a page in docs links to is served: never the rest of the repo (.env, .git)."""
-    for p in docs.rglob("*.html"):
-        rel = os.path.relpath(f, p.parent)
-        if re.search(rf"""["'(](?:{re.escape(rel)}|{re.escape(urllib.parse.quote(rel))})/?["'#?)]""", p.read_text(encoding="utf-8", errors="ignore")):
-            return True
-    return False
+    """Outside docs, only what this page links to is served: never the rest of the repo (.env, .git)."""
+    rel = os.path.relpath(f, page.parent)
+    return re.search(rf"""["'(](?:{re.escape(rel)}|{re.escape(urllib.parse.quote(rel))})["'#?)]""", page.read_text(encoding="utf-8", errors="ignore"))
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -81,6 +80,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return self.send_error(404)
         return super().send_head()
 
+    def list_directory(self, path):
+        return self.send_error(404)
+
     def guess_type(self, path):  # a browser takes a .ts for a video and downloads a .py: text it cannot draw opens as text
         kind, f = super().guess_type(path), pathlib.Path(path)
         if f.is_file() and f.suffix.lower() not in (".html", ".htm", ".css", ".js", ".mjs", ".json", ".svg", ".pdf"):
@@ -92,10 +94,12 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
-    def parse_request(self):  # on a tailnet with other people, the page and its answers stay the owner's
+    def parse_request(self):  # another website, or another person on the tailnet, gets neither the page nor its answers
         if not super().parse_request():
             return False
-        if "X-Forwarded-For" in self.headers and self.headers.get("Tailscale-User-Login") != owner:
+        host, origin = self.headers.get("Host", ""), self.headers.get("Origin")
+        stranger = host.rsplit(":", 1)[0].lower() not in names or (origin and urllib.parse.urlsplit(origin).netloc != host)
+        if stranger or ("X-Forwarded-For" in self.headers and self.headers.get("Tailscale-User-Login") != owner):
             self.send_error(403)
             return False
         return True
@@ -217,8 +221,10 @@ def tailnet(port):
         st = json.loads(subprocess.run(["tailscale", "status", "--json"], capture_output=True, text=True, timeout=3).stdout)
         if st["BackendState"] != "Running":
             return None
-        base = f"http://{st['Self']['DNSName'].rstrip('.')}:{port}"
+        name = st["Self"]["DNSName"].rstrip(".")
+        base = f"http://{name}:{port}"
         owner = st["User"][str(st["Self"]["UserID"])]["LoginName"]
+        names.update({name.lower(), name.lower().split(".")[0]})
     except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired):
         return None
     # The shell ends the share when its stdin closes, so it goes away with this server even after a kill -9.
