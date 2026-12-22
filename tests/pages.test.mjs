@@ -55,6 +55,7 @@ async function decide(w, h) {
   assert.equal(await r.locator("#round-2 .opt").count(), 5); assert.equal(await r.locator("#round-2 .opt.on").count(), 3); assert.equal(await r.locator(".pick:visible,.copy-all,.qnote").count(), 0);
   if (w < 1000) await r.click(".now"); // the list of rounds: a panel on phones
   assert.match(await r.locator(".side li").nth(0).textContent(), /Sign-up screen.*Everything at once/); assert.match(await r.locator(".side li").nth(1).textContent(), /Where to start.*The form/);
+  assert.deepEqual(await r.locator(".side .th").allTextContents(), ["2", "1"]); // every round shows its number, on its picture when it has one
   await r.locator(".side .rd").nth(1).click(); await r.waitForFunction(() => location.hash === "#round-1"); assert(await r.locator("#round-1 .opt.on").isVisible()); assert(!(await r.locator("#round-2").isVisible())); await flat(r);
   assert.deepEqual([...p.errors, ...r.errors], []); await r.close();
 }
