@@ -58,15 +58,17 @@ writeFileSync(old, src); assert.match(check().stdout, /report-model[^]*report-ef
 writeFileSync(old, src.replace(/<meta name="report-(model|effort)".*\n/g, "")); const r = check(); assert.equal(r.status, 0, r.stdout);
 // a decided round: many pictures wrap and open full size, a table shows under them, Find reads tables, an old #round link opens its round, a dead one is reported
 const docs = join(dir, "docs"); mkdirSync(docs); const long = join(docs, "long.html"), px = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><rect width="800" height="500" fill="red"/></svg>');
-const data = { round: "r", questions: [], decided: [{ n: "Army", now: "Five", rounds: [{ id: "round-3", q: "Which?", a: "Five of them", img: [...Array(5).fill([px, "x"]), ["clip.mp4", "x"]] }, { q: "Cost?", a: "Low", img: [[px, "y"]], html: "<table><tr><td>walrus</td></tr></table>" }, { q: "x", a: "y" }, { q: "z", a: "w" }] }, { n: "Name", now: "Other", rounds: [{ q: "n", a: "m" }] }] };
+const data = { round: "r", questions: [], decided: [{ n: "Army", now: "Five", rounds: [{ id: "round-3", q: "Which?", a: "Five of them", img: [[px, "x", "right top"], ...Array(4).fill([px, "x"]), ["clip.mp4", "x"]] }, { q: "Cost?", a: "Low", img: [[px, "y"]], html: "<table><tr><td>walrus</td></tr></table>" }, { q: "x", a: "y" }, { q: "z", a: "w" }] }, { n: "Name", now: "Other", rounds: [{ q: "n", a: "m" }] }] };
 writeFileSync(long, readFileSync(join(root, "templates/decision-page.html"), "utf8").replace(/(id="page">)[^]*?(<\/script>)/, (_, a, z) => a + JSON.stringify(data).replaceAll("<", "\\u003c") + z));
 writeFileSync(join(docs, "other.html"), '<a href="long.html#round-3">a</a><a href="long.html#round-9">b</a>');
 const b2 = await chromium.launch({ args: ["--use-mock-keychain"] }), p2 = await b2.newPage({ viewport: { width: 1440, height: 900 } });
 await p2.goto(`file://${long}#round-3`); await p2.waitForTimeout(700);
 assert((await p2.locator("#round-3 .gal img").first().boundingBox()).width > 220);
 await p2.locator("#round-3 .gal img").nth(4).click(); assert.equal(await p2.locator("dialog[open] img").count(), 1); await p2.keyboard.press("Escape");
+assert.equal(await p2.locator(".tp img").first().evaluate((e) => getComputedStyle(e).objectPosition), "100% 0%"); // the tile keeps the part the page asks for
 assert.equal(await p2.locator("#round-3 .gal video").count(), 1); assert.equal(await p2.locator(".end").count(), 0); // a clip plays; no question, no empty bar
-await p2.fill(".find input", "walrus"); assert.equal(await p2.locator("article:visible").count(), 1); assert.match(await p2.locator("article:visible").textContent(), /Cost/); assert(await p2.locator("article:visible table").isVisible());
+await p2.fill(".find input", "walrus"); assert.equal(await p2.locator("article:visible").count(), 1); assert.match(await p2.locator("article:visible").textContent(), /Cost/); assert((await p2.locator("article:visible .gal img").boundingBox()).width > 700); // one picture is drawn large
+ assert(await p2.locator("article:visible table").isVisible());
 await p2.fill(".find input", "zebra"); assert(await p2.locator(".none").isVisible()); await b2.close();
 const dead = spawnSync("node", [join(root, "scripts/check-report.mjs"), long, dir], { encoding: "utf8" }).stdout;
 assert.match(dead, /#round-9 here/); assert.doesNotMatch(dead, /#round-3 here/);
