@@ -2,31 +2,34 @@
 
 ## Layout: goldfish
 
-What the reader needs to move, and nothing that only shows work was done. This is the report; a decision page lays itself out from its data ([decisions-and-iterations.md](decisions-and-iterations.md)).
+What the reader needs to move, and nothing that only shows work was done. It reads from top to bottom, and each fact is there once.
 
-1. **The first screen** (`header.poster`): the question small (`h1`), then the answer huge, the way you would say it out loud (`.lede`, 15 words max): "Yes, once Dana confirms two terms." One picture, only when it is the answer: `.see` with an image, or `data-dots="39/41"` in a `figure` (one dot is one real thing, up to about 150).
-2. **The move** (`.cta` > `p.one`), 15 words max, one per page. A link is a button: `<p class="one"><a class="go" href="...">Send Dana the contract</a></p>`; anything else is plain words. 0-3 steps (`ol.next`, 14 words max each) only when the move has steps. Pick it by what changes the reader's next move: a pending question beats a status, a blocker beats a win. A pick is a button to the decision page. Nothing to do: the takeaway.
-3. **What the move needs**: one to three short sections with a plain h2 and a `ul.list`, one plain line per item.
-4. **Everything else, folded** (`<details>`): how it works, evidence, tables, method, sources, runs. The summary is the question it answers ("What does it cost?"). Never `open`; a `#` link opens the fold it points into.
+1. **Header**: the question small (`h1`), then the answer huge, the way you would say it out loud (`.lede`, 15 words max): "Yes, once Dana confirms two terms."
+2. **One thing** (`.cta` > `p.one`): the single move, 15 words max, one per report. A link is a button: `<p class="one"><a class="go" href="...">Send Dana the contract</a></p>`. Anything else is the framed block: `p.one-h` "One thing", then the words in `<mark>`, and 0-3 steps (`ol.next`, 14 words max each) only when the move has steps. Pick it by what changes the reader's next move: a pending question beats a status, a blocker beats a win. A pick is a button to the decision page. It never says the answer again; when nothing is left to do, leave it out of a decided round.
+3. **What the move needs**: one to three short sections with a plain h2 and a `ul.list`, one plain line per item. One picture or chart may stay open when it is the answer (`figure` with a caption that says what it shows).
+4. **Everything else, folded** (`<details>`): how it works, evidence, tables, method, sources, runs. The summary names what is inside. Never `open`.
+5. **The last line** (`.sub`): links to related pages. The script adds date, model and effort from the head.
 
-A report shows 150 words at most before anything is unfolded (charts, tables and panels do not count).
+A report shows 150 words at most before anything is unfolded (charts, tables and panels do not count); `body.short` keeps it in one narrow column. A page whose answer is a table or a diagram drops `short` and shows that one thing wide.
+
+A decision page has its own order: [decisions-and-iterations.md](decisions-and-iterations.md).
 
 **Voice**: plain and short, like telling a colleague. Cut drama, slogans, praise, recaps, and any sentence the reader could not act on. A number stays only when it changes the move ("2 terms to confirm"), so no counts of files read, tests run, pages scanned or hours saved.
 
 ## Look
 
-- White page, ink `#0D0E10`, muted `#5D6068`, hairlines `#E3E3E6`, soft fills `#F3F3F4`. One soft tint per page (`data-tint`: orange, violet, green, blue, pink, gray), the same for every page of a theme: `--f` is the field behind the answer or the picture, `--of` the text on it, `--s` the strong version, used once or twice.
-- Instrument Sans from the pinned CDN, `tabular-nums`. The answer 40 to 96px, h2 24 to 32px, both weight 500 with tight tracking; text 16 to 18px. Nothing below 14px.
-- Meaning colours as light tints with dark text: good, caution, risk (`--good`, `--warn`, `--bad` and their `-tint`). Chart series `--c1` to `--c7`, dark enough for white labels.
-- Space and type make the structure: no card around a section, no box in a box. Radius 14 to 18, 28 for the picture field. Shadows only under pictures.
+- White page and surfaces, ink `#0D0E10`, muted `#5D6068`, hairlines `#E3E3E6`, soft fills `#F6F6F7`. One highlight, violet `#6A48F2` with its tints (`--accent`, `--accent-tint`, `--good`, `--good-tint`, `--mark`): what is picked, decided, recommended or first. Nothing else is violet.
+- Type leads the eye: the answer 42px, a decided answer or an open question 32px, a section title 26px, option names 20 to 21px, all weight 600 with tight tracking; the question above an answer 18 to 19px and grey; text 16px, captions and meta 13 to 14px grey. Instrument Sans from the pinned CDN. Nothing below 13px.
+- Amber (`--warn`) and pink (`--bad`) with their tints only for care and risk. Chart series `--c1` to `--c7`, dark enough for white labels.
+- Space and type make the structure: no card around a section, no box in a box. Radius 10 to 16. No shadows.
 - Dark (opt-in only): `<html class="dark">` swaps the same variables.
 - Photos are downscaled and saved once in a folder next to the page (`<page-name>/<photo>.webp`), referenced by relative path; never embed the same photo as a data URI in several places.
 - Never: gradient tiles, rainbow rows, white text on light or mid-tone fills, colored left borders, decorative shadows, emoji or Unicode ✓ ✕ as icons, labels above headings.
 
 ## Components (all in the report template)
 
-- `.lede`, `.see`, `[data-dots]`, `.cta` with `.one` and `a.go`, `ol.next`, `ul.list`, `details`.
-- `.chip` with `.good` `.warn` `.bad` `.accent`: status in a table cell.
+- `.lede`, `.cta` with `.one` and `a.go` (the move as a button) or `.one-h` + `<mark>` (the framed One thing), `ol.next`, `ul.list`, `figure`, `details`, `nav.toc` (section links, only on a long report). `.stats` / `.stat`: number cards, rare.
+- `.chip` with `.good` `.warn` `.bad` (`.plain` drops the dot): status in a table cell; next to an h2 it is the verdict, set large.
 - `.who`: avatar (photo or initials) + name + role, for people in cards and table cells.
 - `.cols` (2-up), `.panel`, `.ph` chart title, `.cap` caption, `.note` soft callout.
 - Charts: `.rb` range/value bars, `.on` for the one that matters (independent values on one scale only; bars that follow each other in time or add up to a total are a diagram-design Gantt or waterfall), `.stack` stacked bar, `.tm` treemap, `.grid` verdict cards (`.good` `.warn` `.bad` `.dead`), `.path` + `.step` only for a 2 to 4 step people chain, `.nums` cards.

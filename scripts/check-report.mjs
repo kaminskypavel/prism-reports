@@ -47,7 +47,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     if (["What is true now", ""].includes(raw("report-now"))) out.push("meta: report-now is still the template's; say what is true now, or drop the tag");
     if ((raw("report-now") || "").split(/\s+/).length > 9) out.push("meta: report-now is over 9 words");
     if (/^(report|decision) title$|\(title\)\s*$/i.test(document.title.trim())) out.push(`meta: the <title> "${document.title}" is the template's`);
-    if (document.querySelector(".poster") || D) {
+    if (raw("report-prism")) {
       if (!/^\d{4}-\d\d-\d\d( \d\d:\d\d)?$/.test(raw("report-date") || "")) out.push("meta: report-date needs the real date and time, YYYY-MM-DD HH:MM");
       if (["Model name", ""].includes(raw("report-model"))) out.push("meta: report-model needs the model that wrote the page; drop the tag on an old page when nobody knows");
       if (["effort", ""].includes(raw("report-effort"))) out.push("meta: report-effort needs the effort level (echo $CLAUDE_EFFORT); drop the tag on an old page when nobody knows");
@@ -64,7 +64,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
         for (const o of q.opts || []) { over("an option name", o.n, 5); over("an option line", o.l, 14); for (const x of [o.up ?? [], o.down ?? []].flat()) over("a pro or con", x, 8); }
       }
       for (const g of D.decided || []) { over("a decided answer", g.now, 9); for (const r of g.rounds || []) over("a round's answer", r.a, 20); if (!g.rounds?.length) out.push(`data: "${g.n}" has no rounds`); }
-      for (const i of document.images) if (i.complete && !i.naturalWidth) out.push(`picture missing: ${i.getAttribute("src")}`);
+      for (const i of document.images) if (i.getAttribute("src") && i.complete && !i.naturalWidth) out.push(`picture missing: ${i.getAttribute("src")}`);
       return out;
     }
     for (const root of rounds.length ? rounds : [document]) {
@@ -77,14 +77,20 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
         if (open > 150) out.push(`budget: ${open} words show before anything is unfolded, cap 150; fold what the move does not need, or cut it`);
       }
       const n = own(".cta .one", root).length;
-      if (n !== 1) out.push(`budget: ${root === document ? "the page" : `round #${root.id}`} needs exactly one .cta p.one (the One thing), found ${n}`);
-      if (own(".cta .next li", root).length === 1 && root.querySelectorAll(".opts[data-q]").length === 1) out.push("budget: one question needs no step list; put the question in the One thing (\"Ship it Friday? Pick, then Send results.\")");
+      const where = root === document ? "the page" : `round #${root.id}`, options = root.querySelector(".opts"), one = own(".cta .one", root)[0]?.textContent.trim() || "";
+      if (options ? n > 1 : n !== 1) out.push(`budget: ${where} needs ${options ? "at most" : "exactly"} one .cta p.one (the One thing), found ${n}`);
+      if (options && root.querySelector(".cta .verb")) out.push(`twice: ${where} has a box that says to answer and send; the questions and the Send button say it already`);
+      if (/^(decided|approved)\b/i.test(one)) out.push(`twice: the One thing of ${where} repeats the decision; say the next move, or leave it out`);
     }
-    if (rounds.length && document.querySelectorAll("nav.rounds a").length !== rounds.length) out.push("tabs: nav.rounds needs one link per div.round");
-    if (rounds.length === 1) out.push("tabs: one round needs no tabs, drop nav.rounds and its div.round wrapper");
-    for (const t of rounds.slice(1)) if (t.querySelector(".opts[data-q]")) out.push(`tabs: questions live on the first (newest) round only, found some in #${t.id}`);
-    for (const [sel, cap] of [[".one", 15], [".lede", 15], [".next li", 14], [".thesis", 20], [".opt>p", 20], [".pc li", 10], ["nav.rounds b", 9]])
-      for (const el of own(sel)) if (words(el) > cap) out.push(`budget: ${sel} has ${words(el)} words, cap ${cap}: "${el.textContent.trim().slice(0, 70)}"`);
+    if (rounds.length && document.querySelectorAll("nav.rounds>a").length !== rounds.length) out.push("rounds: nav.rounds needs one link per div.round");
+    if (rounds.length === 1) out.push("rounds: one round needs no list, drop nav.rounds and its div.round wrapper");
+    for (const a of document.querySelectorAll("nav.rounds>a")) if (/^round \d+$/i.test(a.textContent.trim())) out.push(`rounds: "${a.textContent.trim()}" says nothing; name it by what the round is about, 2 to 4 words`);
+    for (const g of document.querySelectorAll(".opts[data-q]")) { const h = g.closest("section")?.querySelector("h2")?.textContent.trim(); if (h && g.closest("section").querySelectorAll(".opts[data-q]").length === 1 && h !== g.dataset.q) out.push(`question: the heading "${h}" and data-q "${g.dataset.q}" differ; the answer comes back under data-q`); }
+    for (const i of document.images) if (i.getAttribute("src") && i.complete && !i.naturalWidth) out.push(`picture missing: ${i.getAttribute("src")}`);
+    for (const t of rounds.slice(1)) if (t.querySelector(".opts[data-q]")) out.push(`rounds: questions live on the first (newest) round only, found some in #${t.id}`);
+    for (const [sel, cap] of [[".one", 15], [".lede", 15], [".next li", 14], [".thesis", 20], [".opt>p", 20], [".pc li", 10], ["nav.rounds>a", 5], [".opts[data-q] .opt-h b", 9], ["section:has(.opts[data-q]) h2", 12]])
+      for (const el of own(sel, sel.startsWith("nav") ? document : document.querySelector(".round") || document)) if (words(el) > cap) // older rounds are a record, they stay as they were
+        out.push(`budget: ${sel} has ${words(el)} words, cap ${cap}: "${el.textContent.trim().slice(0, 70)}"`);
     // An option's visual sits in its own card: a figure captioned with an option's name, outside the cards, splits the pick from what it picks.
     for (const g of document.querySelectorAll(".opts[data-q]")) {
       const names = new Set([...g.querySelectorAll(".opt")].flatMap((o) => [o.dataset.key, o.dataset.name, o.querySelector(".opt-h b")?.textContent]).filter(Boolean).map((t) => t.trim().toLowerCase()));

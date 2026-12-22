@@ -1,219 +1,1111 @@
 <!doctype html>
-<!-- Decision page. Rules: skills/prism-reports/SKILL.md in the prism-reports plugin.
-     Copy the file, fill the head and the data block (script#page), touch nothing else. The engine below draws the page from the data:
-     every question on one page, every option in sight as a card with its pictures; a note with pasted pictures on each; Next question, then Send;
-     what was decided as picture tiles at the end. No picture anywhere: one calm column. Dark, only when asked: <html class="dark">. -->
-<html lang="en" data-tint="violet"><!-- the page's one colour: orange, violet, green, blue, pink, gray. One per theme. -->
+<!-- Decision page template, for whenever the user must pick, approve or answer. One section per question: the question is its h2, one line of why under it,
+     then the options as cards side by side. The script adds the notes, Next question, the question list and Send. Say each fact once: no
+     "answer 2 questions" box, no pros and cons nobody asked for.
+     Rules: skills/prism-reports/SKILL.md in the prism-reports plugin. Copy this file, write the content, leave the style and script blocks as they are
+     (scripts/refresh-page.py replaces them with newer ones). Dark only when asked: <html class="dark">. -->
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Decision title</title>
-<!-- theme = the cover it sits under in the index (4 to 8 per project, reuse them), topic = one thread, now = what is true now, 9 words at most.
-     date, model and effort = when this round was written and by whom; they show at the end of the page. Work committed: add <meta name="report-commit" content="sha">. -->
+<!-- index metadata: theme = the cover it sits under (4 to 8 per project, reuse them), topic = one thread, now = what is true now, 9 words at most, date (real clock),
+     the model that wrote this round and its effort. Once the work is committed add <meta name="report-commit" content="sha">: the index then shows Built, and Live on the main branch. -->
 <meta name="report-theme" content="Theme">
 <meta name="report-topic" content="Topic">
 <meta name="report-now" content="What is true now">
 <meta name="report-date" content="YYYY-MM-DD HH:MM">
 <meta name="report-model" content="Model name">
 <meta name="report-effort" content="effort">
-<meta name="report-prism" content="0.4.0"><!-- the page format, set by the template: change it only when pages need a rewrite to follow -->
-<!-- THE DATA
-  round      "round-1", then "round-2"... a new id for every new round: sent answers are kept per round
-  links      [{"n": "Earlier: the logo", "u": "2026-01-02-logo.html"}] pages on neighbouring topics, shown at the end
-  questions  only the open ones. Each: q (12 words at most) and one kind:
-    pick one      opts, and rec = the number of the recommended option (0 is the first)
-    pick several  opts, "many": true, rec = [0, 1]
-    why = one line under the question: which one you would take and the reason, 20 words at most
-    write         "input": "text" (or email, url, number, date) for a short answer, "long": true for a text; ph = a hint in the field
-  opts       n (5 words), l (one line, 14 words), up / down (what speaks for and against, 8 words, a text or a list; only what is known), and what it looks like:
-    img   ["a.webp", "a-phone.webp"]: pictures or .mp4 clips next to the page, all shown; with "shots" on the question, one per name and the reader switches
-    page  "a.html": the real mock, live, drawn at "w" wide (1440) and "h" high (900)
-    html  a mock as markup, drawn at "w" wide (640)
-    dots  [25, 31, "25 of 31 close"]: one dot is one real thing
-    link  "a.html": adds Try it live
-  shots      ["Laptop", "Phone"], names of the pictures in every img list; phone = the number of the one to show on a phone
-  decided    what earlier rounds settled, by subject: {"n": "Colour", "now": "Soft tint", "rounds": [{"d": "22 Dec", "q": "...", "a": "Soft tint", "img": [["a.webp", "Soft tint"]]}]}
-             now = today's answer in 5 words; rounds newest first; "no": true on a round that settled nothing; "html" for a table that has to stay, under the pictures;
-             the first picture is the subject's tile: give every round that had one its picture;
-             a third entry says which part the tile keeps when it has to crop: ["a.webp", "Soft tint", "right top"];
-             a = 20 words at most; "id": "round-3" when other pages link to page.html#round-3 -->
-<script type="application/json" id="page">
-{
-  "round": "round-2",
-  "links": [],
-  "questions": [
-    {"q": "Which sign-up page do we ship?", "why": "I would take A: people finish it, and the name can wait.", "rec": 0, "opts": [
-      {"n": "One field", "l": "Email first, the rest later.", "up": "Fastest to finish", "down": "We learn the name later", "w": 640,
-       "html": "<div style='padding:64px 72px;border-radius:20px;background:#fff;color:#111;font-size:22px'><b style='font-size:40px;letter-spacing:-.03em'>Start with your email</b><div style='margin-top:32px;border:2px solid #111;border-radius:14px;padding:18px 22px'>you@example.com</div><div style='margin-top:14px;border-radius:14px;padding:18px 22px;background:#111;color:#fff;text-align:center'>Continue</div></div>"},
-      {"n": "Everything at once", "l": "Name, email and team on one page.", "up": "One step", "down": "Longer to fill in", "w": 640,
-       "html": "<div style='padding:64px 72px;border-radius:20px;background:#fff;color:#111;font-size:22px'><b style='font-size:40px;letter-spacing:-.03em'>Create your account</b><div style='margin-top:32px;border:2px solid #ccc;border-radius:14px;padding:18px 22px'>Name</div><div style='margin-top:14px;border:2px solid #ccc;border-radius:14px;padding:18px 22px'>Email</div><div style='margin-top:14px;border:2px solid #ccc;border-radius:14px;padding:18px 22px'>Team</div><div style='margin-top:14px;border-radius:14px;padding:18px 22px;background:#111;color:#fff;text-align:center'>Create</div></div>"}
-    ]},
-    {"q": "Which emails do we send?", "many": true, "rec": [0, 1], "opts": [
-      {"n": "Welcome", "l": "Right after sign-up."},
-      {"n": "First result", "l": "When the first report is ready."},
-      {"n": "Weekly summary", "l": "Every Monday.", "down": "Easy to ignore"}
-    ]},
-    {"q": "What do we call the button?", "input": "text", "ph": "Two words"}
-  ],
-  "decided": [
-    {"n": "Login", "now": "Email link, no password", "rounds": [
-      {"d": "2 Jan", "q": "How do people log in?", "a": "Email link, no password"}
-    ]}
-  ]
-}
-</script>
+<meta name="report-prism" content="0.5.0"><!-- the page format, for later rewrites; leave it -->
 <style>
 @import url("https://cdn.jsdelivr.net/npm/@fontsource-variable/instrument-sans@5.3.1/index.css");
-/* --f the page's tint (picked card, open subject), --of text on it, --s the strong colour (only Recommended wears it), --os text on that */
-:root{--f:#efe9ff;--of:#1b1140;--s:#6a48f2;--os:#fff;--bg:#fff;--ink:#0d0e10;--on:#fff;--mute:#5d6068;--soft:#f3f3f4;--hair:#e3e3e6;--edge:#c9c9ce;--g:max(clamp(16px,3vw,40px),50% - 660px);color-scheme:light;scroll-padding:76px 0 110px}
-[data-tint=orange]{--f:#fdeae3;--of:#2b0f06;--s:#ff7a50;--os:#2b0f06}[data-tint=green]{--f:#e2f3ea;--of:#06281b;--s:#0b7a5a}[data-tint=blue]{--f:#e3ecf6;--of:#0c1a30;--s:#1f55d6}[data-tint=pink]{--f:#fde8ef;--of:#3a0a1e;--s:#c42560}[data-tint=gray]{--f:#e9e9ec;--of:#17181b;--s:#17181b}
-:root.dark{--bg:#0f1012;--ink:#f5f5f6;--on:#0d0e10;--mute:#a3a6ae;--soft:#1d1e22;--hair:#2c2e33;--edge:#4a4c54;--f:#24262d;--of:#f2f2f4;color-scheme:dark}:root.dark[data-tint=gray]{--s:#f5f5f6;--os:#0d0e10}
-*{box-sizing:border-box;margin:0;min-width:0}[hidden]{display:none!important}
-body{background:var(--bg);color:var(--ink);font:400 16px/1.45 "Instrument Sans Variable",-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;caret-color:var(--ink);accent-color:var(--ink)}body>.report-back{display:none!important}
-::selection{background:var(--ink);color:var(--on)}button,input,textarea{font:inherit;color:inherit;border:0;background:none;padding:0;border-radius:0}button{cursor:pointer;text-align:left}a{color:inherit;text-underline-offset:4px;text-decoration-thickness:1px}:focus-visible{outline:2px solid currentColor;outline-offset:3px}
-svg{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}h2,h3,h4{font-weight:500;text-wrap:balance}
-/* top and bottom bars */
-.top{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:14px;min-height:60px;padding:10px var(--g)}.top small{font-size:14px;color:var(--mute);white-space:nowrap}
-.back{width:36px;height:36px;margin-left:-9px;border-radius:50%;display:grid;place-items:center;flex:none}.back:hover,.dl:hover{background:var(--soft)}.bars{display:flex;gap:5px}.bars button{width:30px;height:28px;display:grid;align-items:center}.bars i{height:4px;border-radius:4px;background:currentColor;opacity:.16;transition:opacity .3s}.bars .was i{opacity:.45}.bars .now i{opacity:1}
-.dl{margin:0 -12px 0 auto;height:36px;padding:0 12px;border-radius:12px;font-size:15px;color:var(--mute);white-space:nowrap}.dl:hover{color:var(--ink)}
-.end{position:sticky;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--hair);display:grid;grid-template-columns:1fr minmax(260px,auto) 1fr;align-items:center;gap:24px;padding:10px var(--g) max(10px,env(safe-area-inset-bottom))}
-.go{grid-column:2;height:52px;padding:0 22px;border-radius:14px;background:var(--ink);color:var(--on);font-weight:550;font-size:17px;display:flex;align-items:center;justify-content:center;gap:10px;white-space:nowrap;transition:background .2s,color .2s}.go:active{transform:scale(.98)}.go.skip,.go[disabled]{background:var(--soft);color:var(--ink)}.go.skip:hover{background:var(--hair)}.go[disabled]{color:var(--mute);pointer-events:none}.go svg{opacity:.65}
-.all,.part{grid-row:1;height:40px;font-size:15px;color:var(--mute);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;white-space:nowrap}.all{grid-column:1;justify-self:end}.part{grid-column:3;justify-self:start}:is(.all,.part):hover{color:var(--ink)}
-/* questions, one under the other */
-.qs{padding:clamp(10px,2.4vh,24px) var(--g) 72px}.q{padding-bottom:clamp(64px,11vh,112px)}.q>h2,.past h3{font-size:clamp(28px,2.9vw,42px);letter-spacing:-.03em;line-height:1.08;max-width:24ch}.why{font-size:17px;color:var(--mute);padding-top:10px;max-width:70ch}
-.shots{display:flex;gap:4px;padding:4px;margin-top:18px;border-radius:99px;background:var(--soft);width:max-content}.shots button{height:34px;padding:0 14px;border-radius:99px;font-size:14px;font-weight:500}.shots .on{background:var(--ink);color:var(--on)}
-/* options: a card each, all in sight. Three shared rows (name, pictures, words), so pictures line up whatever the name's length */
-.cg{--n:var(--w);display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));column-gap:14px;padding-top:34px}.cg.port{--n:var(--p)}
-.cd{position:relative;display:grid;grid-template-rows:subgrid;grid-row:span 3;margin-bottom:14px;padding:10px 10px 18px;border-radius:20px;cursor:pointer;box-shadow:inset 0 0 0 1px var(--edge);transition:box-shadow .2s,background .2s}.cd:hover{box-shadow:inset 0 0 0 2px var(--edge)}.cd.on{background:var(--f);color:var(--of);box-shadow:inset 0 0 0 3px var(--ink)}.cd:has(.nm:focus-visible){outline:2px solid var(--ink);outline-offset:3px}
-.nm{outline:0;display:flex;align-items:flex-start;gap:11px;padding:14px 6px 12px}.nm b{font-size:20px;font-weight:550;letter-spacing:-.015em;line-height:1.25;padding-top:1.5px}
-.k{display:grid;place-items:center;flex:none;width:28px;height:28px;border-radius:9px;background:var(--soft);font-weight:600;font-size:14px;line-height:1;font-style:normal}.k svg{display:none;stroke-width:2.4}.on .k{background:var(--ink);color:var(--on)}.on .k svg{display:block}.on .k span{display:none}
-.rec{position:absolute;left:14px;top:-15px;z-index:1;display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:650;font-style:normal;line-height:1;padding:8px 13px 8px 10px;border-radius:99px;background:var(--s);color:var(--os);white-space:nowrap}.rec svg{fill:currentColor;stroke:none}
-.ims{display:grid;gap:8px;align-content:start;transition:opacity .25s}.im{position:relative;border-radius:12px;overflow:hidden;background:var(--soft)}.im>:is(img,video){display:block;width:100%;max-height:72vh;object-fit:contain}.im.mk{aspect-ratio:16/10.6;container-type:inline-size}.on .im.mk{background:color-mix(in srgb,var(--f) 60%,var(--bg))}
-@media(hover:hover){.picked:not(.many) .cd:not(.on):not(:hover) .ims{opacity:.6}}
-.ex{position:absolute;right:8px;top:8px;width:38px;height:38px;border-radius:12px;background:rgb(13 14 16/.66);color:#fff;display:grid;place-items:center;opacity:0;transition:opacity .2s}.im:hover .ex,.ex:focus-visible{opacity:1}@media(hover:none){.ex{opacity:1}}
-.tx{padding:0 6px}.tx>:first-child{padding-top:14px}.pm{list-style:none;padding:9px 0 0;display:grid;gap:5px;color:var(--mute);font-size:15px}.on .pm{color:inherit}.pm li{display:flex;gap:9px;align-items:flex-start}.pm svg{margin-top:3px}.live{display:inline-flex;align-items:center;gap:6px;font-size:15px;font-weight:550;padding:12px 0 0}
-.fit{position:absolute;inset:16px;overflow:hidden}.mock{position:absolute;left:50%;top:50%;transform-origin:0 0}.mock iframe{border:0;display:block;border-radius:14px;background:#fff;pointer-events:none}.fig{position:absolute;inset:0;display:grid;place-content:center;gap:16px;--d:min(7cqw,40px)}.ds{display:grid;grid-template-columns:repeat(8,var(--d));gap:calc(var(--d)*.24)}.d{width:var(--d);height:var(--d);border-radius:50%;box-shadow:inset 0 0 0 2px currentColor;opacity:.55}.d.y{background:currentColor;opacity:1}.fig p{font-size:clamp(17px,5cqw,24px);font-weight:500;letter-spacing:-.02em}
-/* options without a picture: a calm list */
-.sm{display:grid;grid-template-columns:minmax(0,760px);row-gap:8px;padding-top:22px}.sm .cd{display:block;margin:0;padding:12px 14px 14px}.sm .nm{width:100%;padding:0;align-items:center}.sm .tx{padding:0 0 0 39px}.sm .tx>:first-child{padding-top:3px}.sm .rec{position:static;margin-left:auto}
-/* writing: a short answer, and a note with pictures on every question */
-.fld{display:block;width:100%;max-width:760px;margin-top:22px;border-radius:14px;background:var(--soft);font-size:20px;line-height:1.4;padding:16px 18px;outline:0}:is(.fld,.box textarea,.find input)::placeholder{color:var(--mute);opacity:1}.fld:focus{box-shadow:inset 0 0 0 2px var(--ink)}
-.box{max-width:760px;margin-top:14px;border-radius:14px;box-shadow:inset 0 0 0 1px var(--edge);padding:9px 10px 9px 16px;cursor:text;display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px;transition:box-shadow .2s,background .2s}.cg:not(.sm)+.box{margin-top:0}h2+.box{margin-top:22px}.box:focus-within,.box.drop{box-shadow:inset 0 0 0 2px var(--ink)}.box.drop{background:var(--soft)}
-.box.big,.box:has([data-v]){grid-template-columns:1fr;padding-top:14px}.box.big textarea{min-height:96px}.box textarea{width:100%;min-height:24px;field-sizing:content;max-height:240px;resize:none;outline:0;line-height:1.45}.box textarea[data-v]{min-height:180px;font-size:17px}:is(.big,.box:has([data-v])) .ft{margin-left:-8px}.ft{display:flex;align-items:end;gap:10px;flex-wrap:wrap}.add{position:relative;display:flex;align-items:center;gap:7px;height:34px;padding:0 11px 0 8px;border-radius:10px;font-size:14px;font-weight:500;color:var(--mute);cursor:pointer}.add:hover{background:var(--soft);color:var(--ink)}.add:has(:focus-visible){outline:2px solid var(--ink)}.add input{position:absolute;opacity:0;width:1px;height:1px}
-.th{position:relative;width:84px;height:64px}.th img{width:100%;height:100%;object-fit:cover;border-radius:10px;background:var(--soft)}.th button{position:absolute;right:-7px;top:-7px;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--on);display:grid;place-items:center}
-/* decided so far: a picture per subject, its rounds open below it */
-.ph{display:flex;align-items:center;justify-content:space-between;gap:12px}.find{display:flex;align-items:center;gap:7px;height:40px;padding:0 12px;border-radius:12px;background:var(--soft);color:var(--mute);width:170px;flex:none}.find:focus-within{box-shadow:inset 0 0 0 2px var(--ink)}.find input::-webkit-search-cancel-button{filter:grayscale(1)}.find input{width:100%;outline:0;color:var(--ink);appearance:none}
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));grid-auto-flow:dense;gap:28px 14px;padding-top:22px}.sj{display:contents}.tl{display:flex;flex-direction:column;border-radius:16px}.tl:focus-visible{outline-offset:5px}:is(.tp,.im:not(.mk))::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgb(127 127 135/.28);pointer-events:none}.gal :is(img,video){outline:1px solid rgb(127 127 135/.28);outline-offset:-1px}.tp{position:relative;display:block;aspect-ratio:16/10;border-radius:16px;overflow:hidden;background:var(--soft);margin-bottom:12px;transition:box-shadow .2s}.tp :is(img,video){display:block;width:100%;height:100%;object-fit:cover;object-position:var(--at,50% 22%)}.tl:hover .tp{box-shadow:0 0 0 2px var(--edge)}.now .tp{box-shadow:0 0 0 3px var(--ink)}
-.tl b{font-size:18px;font-weight:550;letter-spacing:-.01em;line-height:1.25}.tl small{font-size:15px;color:var(--mute)}.tiles:has(.tp) .bare{align-self:start}.tl.bare{padding:16px 18px;background:var(--soft);min-height:96px}.tl.bare:hover{background:var(--hair)}.now .tl.bare{box-shadow:inset 0 0 0 3px var(--ink)}
-.rs{grid-column:1/-1;background:var(--f);color:var(--of);border-radius:20px;padding:clamp(18px,3vw,40px);display:grid;gap:48px}.rs h4{font-size:clamp(22px,2.2vw,30px);letter-spacing:-.025em;line-height:1.15;max-width:34ch}.rs article>p{padding-top:6px;opacity:.78}.rs .no h4{font-size:18px;letter-spacing:-.01em;opacity:.78}
-.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));align-items:start;gap:18px 14px;padding-top:18px}.gal figure{display:grid;gap:9px}.gal figure:only-child{grid-column:1/-1;justify-self:start}.gal figure:only-child :is(img,video){width:auto;max-width:100%;max-height:76vh}.gal :is(img,video){display:block;width:100%;border-radius:12px;cursor:zoom-in}.gal figcaption{font-weight:500}
-.rich{margin-top:18px;overflow:auto;background:var(--bg);color:var(--ink);border-radius:14px;padding:16px 20px}.rich>*+*{margin-top:14px}.rich table{border-collapse:collapse;width:100%;font-size:15px}.rich :is(th,td){text-align:left;vertical-align:top;padding:10px 14px 10px 0;border-bottom:1px solid var(--hair)}.rich tr:last-child td{border:0}.rich th{font-weight:500;color:var(--mute)}
-.none{padding-top:18px;color:var(--mute)}.rel{padding-top:44px;display:grid;gap:8px;justify-items:start;font-size:15px}.made{padding-top:36px;font-size:14px;color:var(--mute)}
-dialog{border:0;padding:0;background:none;max-width:96vw;max-height:94vh;margin:auto}dialog>*{display:block;max-width:96vw;max-height:94vh;border-radius:14px}dialog::backdrop{background:rgb(10 10 12/.78)}
-/* no picture on the whole page: one calm column */
-.plain{--g:max(16px,50% - 380px)}.plain .tiles{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}
-/* hover help: data-tip on any element, SVG nodes too. "What: ..." and "Why: ..." lines get a bold label */
-[data-tip]{cursor:help}.tip{position:fixed;inset:auto;z-index:50;margin:0;border:0;max-width:min(340px,calc(100vw - 16px));padding:12px 14px;border-radius:14px;background:var(--ink);color:var(--on);font-size:15px;line-height:1.45;pointer-events:none}.tip div+div{margin-top:4px}.tip b{font-weight:600}
-@media(max-width:1100px){.cg:not(.sm,.port){--n:min(var(--w),2)}}
-@media(max-width:820px){.top{min-height:52px;padding-block:6px}.why{font-size:16px}.cg:not(.sm){--n:1;padding-top:30px}.cg:not(.sm,.port) .cd{margin-bottom:28px}.cg.port{--n:2!important;column-gap:8px}.port .cd{padding:6px 6px 14px;border-radius:16px;margin-bottom:22px}.port .nm{gap:8px;padding:16px 4px 10px}.port .nm b{font-size:17px}.port .tx{padding:0 4px}.port .im{border-radius:10px}.port .rec{left:8px;padding-right:11px}.port .ex{width:34px;height:34px;right:6px;top:6px}
- .end{grid-template-columns:1fr auto;gap:0 16px}.go{grid-column:1/-1;grid-row:2}.all{grid-column:1;justify-self:start}.part{grid-column:2;justify-self:end}.all,.part{height:36px;margin-bottom:4px}.tiles{grid-template-columns:1fr 1fr!important;gap:20px 10px}.tl b{font-size:16px}.tl.bare{padding:14px}.rs{margin-inline:-6px;padding:18px 14px}.gal{grid-template-columns:1fr 1fr;gap:14px 8px}.gal figure:only-child{grid-column:1/-1}.find{width:140px}}
-@media(prefers-reduced-motion:reduce){*,::before,::after{transition:none!important}}
-@media print{.end,.top,.box,.find{display:none}.rs[hidden]{display:grid!important}}
+:root{
+  color-scheme:light;
+  --bg:#fff;--surface:#fff;--soft:#f6f6f7;--ink:#0d0e10;--on:#fff;--mute:#5d6068;--faint:#8b8e97;--line:#e3e3e6;--edge:#c9c9ce;--track:#ececef;--bar:#b9bbc5;
+  /* one highlight, violet: what is picked, decided, recommended or good. Amber and pink only for care and risk. */
+  --accent:#6a48f2;--accent-tint:#f3efff;--mark:#d8caff;
+  --good:#6040ea;--good-tint:#efe9ff;--warn:#9c4a06;--warn-tint:#fdf1e4;--bad:#b3164f;--bad-tint:#fdebf1;--dead:#e11d48;
+  /* categorical series for charts only (dark enough for white labels): */
+  --c1:#6a48f2;--c2:#0f766e;--c3:#b45309;--c4:#be185d;--c5:#2440e8;--c6:#0e7490;--c7:#5d6068;
+  --radius:16px;--scroll:#c9c9ce;--tick:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 6.2l2.3 2.3L9.5 3.8'/%3E%3C/svg%3E");--font:"Instrument Sans Variable",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+:root.dark{
+  color-scheme:dark;
+  --bg:#0f1012;--surface:#0f1012;--soft:#1d1e22;--ink:#f5f5f6;--on:#0d0e10;--mute:#a3a6ae;--faint:#7c7f88;--line:#2c2e33;--edge:#4a4c54;--track:#26282d;--bar:#565963;
+  --accent:#a68fff;--accent-tint:#211c36;--mark:#4a3a92;
+  --good:#b6a3ff;--good-tint:#28213f;--warn:#fbbf6b;--warn-tint:#33260f;--bad:#f58bb4;--bad-tint:#381826;--dead:#fb7185;--scroll:#4a4c54;--tick:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%230d0e10' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 6.2l2.3 2.3L9.5 3.8'/%3E%3C/svg%3E")}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scrollbar-color:var(--scroll) transparent}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+::selection{background:var(--mark);color:var(--ink)}
+.report-back{display:inline-flex!important;margin:0 0 22px!important;padding:7px 14px!important;border-radius:999px!important;background:var(--soft)!important;color:var(--ink)!important;font:550 14px/1.4 var(--font)!important;text-decoration:none}.report-back:hover{background:var(--line)!important}
+a{color:inherit;text-decoration-color:var(--faint);text-underline-offset:3px}a:hover{text-decoration-color:var(--ink)}
+/* local file link: <a class="file-link" href="renders/promo.mp4">Full quality</a> */
+a.file-link{color:var(--accent);font-weight:600}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.wrap{max-width:1120px;margin:0 auto;padding:30px 32px 96px}
+h1{font-size:42px;line-height:1.08;letter-spacing:-.032em;margin:0;font-weight:600;text-wrap:balance}
+h2{font-size:26px;line-height:1.2;letter-spacing:-.022em;margin:0;font-weight:600;text-wrap:balance}
+h3{font-size:18px;font-weight:600;letter-spacing:-.01em;margin:0 0 8px}
+.lede{font-size:20px;line-height:1.42;letter-spacing:-.008em;max-width:62ch;margin:12px 0 10px}
+.sub{color:var(--mute);font-size:14px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sub.open{white-space:normal}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;line-height:1;padding:6px 10px;border-radius:999px;background:var(--soft);color:var(--mute);white-space:nowrap}
+.chip::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.chip.good{background:var(--good-tint);color:var(--good)}.chip.warn{background:var(--warn-tint);color:var(--warn)}.chip.bad{background:var(--bad-tint);color:var(--bad)}.chip.accent{background:var(--accent-tint);color:var(--accent)}
+.chip.plain::before{display:none}
+/* One thing (goldfish style): the single action the reader must take now, 15 words max, framed by a rule that is heaviest at
+   its label and fades out, its words under a yellow highlighter stroke (wrap them in <mark>); then 0-3 terse steps with solid ink
+   numbers. Ink border; the highlighter is the block's only color. check-report.mjs enforces the word caps. */
+.cta{margin:26px 0 0;padding:4px 0 8px;background:var(--accent-tint);border:0;border-radius:var(--radius);overflow:hidden}
+.one-h{display:flex;align-items:center;gap:12px;margin:0;padding:14px 18px 0;font-size:14px;font-weight:600;color:var(--good);white-space:nowrap}
+.one-h::before,.one-h::after{content:"";flex:1;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--mark) 55%,var(--accent))}.one-h::after{transform:scaleX(-1)}
+.one{margin:0;padding:10px 20px 18px;font-size:24px;line-height:1.3;font-weight:600;letter-spacing:-.02em;text-align:center;text-wrap:balance}
+.one mark{background:linear-gradient(transparent 52%,var(--mark) 52%,var(--mark) 92%,transparent 92%);color:inherit;padding:0 2px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.one+.next{border-top:1px solid var(--mark)}
+.next{margin:0;padding:0;list-style:none;counter-reset:n}
+.next li{display:grid;grid-template-columns:22px 1fr;gap:12px;padding:9px 18px;align-items:baseline;counter-increment:n}
+.next li+li{border-top:1px solid var(--mark)}
+.next li::before{content:counter(n);width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--on);display:grid;place-items:center;font-weight:600;font-size:13px;align-self:start}
+.next b{font-size:16px;font-weight:600}.next span{color:var(--mute);font-size:15px;margin-left:8px}
+/* stat strip: at most 4 cards, ink numbers, each on its own faint hue over white so they read apart; .good .warn .bad pick the hue by meaning */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:12px 0 0}
+.stat{padding:12px 14px;border-radius:10px;text-decoration:none;display:block;background:var(--soft)}
+.stat.good{background:var(--good-tint)}.stat.warn{background:var(--warn-tint)}.stat.bad{background:var(--bad-tint)}
+.stat .n{display:block;font-size:28px;font-weight:600;letter-spacing:-.02em;line-height:1.15}.stat .l{display:block;font-size:14px;color:var(--mute);margin-top:2px}
+a.stat:hover .l{color:var(--ink)}
+/* nav: one scrolling row, active section marked */
+nav.toc{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:20px -32px 0;padding:10px 32px;position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.toc::-webkit-scrollbar{display:none}
+nav.toc a{flex:none;text-decoration:none;font-size:15px;font-weight:550;color:var(--mute);padding:6px 12px;border-radius:999px}
+nav.toc a:hover{color:var(--ink);background:var(--soft)}nav.toc a.on{color:var(--good);background:var(--good-tint)}
+/* Rounds: one topic, one page (a new topic is a new page, linked both ways). From round 2 on: nav.rounds right after the back link, then one
+   div.round[id="round-N"] per round, newest first, each a whole page (header, sections) with its ids prefixed by the round id.
+   A link names what its round is about, two to four words: <a href="#round-3">Shoulder mark</a> (data-img="x.jpg" picks its picture).
+   The script turns the links into a list down the left edge (.side); page.html#round-2 opens that round. The bar itself only holds Send. */
+nav.rounds{display:flex;align-items:center;gap:6px;margin:0 0 14px;padding:8px 0;position:sticky;top:0;z-index:10;background:var(--bg)}nav.rounds a{display:none}
+.round nav.toc{display:none}
+.round{scroll-margin-top:70px}
+/* sections + panels */
+section{margin-top:64px;scroll-margin-top:64px}
+.dh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.dh+:not(.thesis,.round-meta){margin-top:16px}
+.thesis{font-size:16px;max-width:75ch;margin:6px 0 16px;color:var(--mute)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px}
+.panel+.panel,.cols+.panel,.panel+.cols,.cols+.cols{margin-top:14px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}.cols>.panel{margin-top:0}
+.ph{font-size:15px;color:var(--mute);font-weight:550;margin-bottom:14px}
+.cap{font-size:14px;color:var(--mute);margin-top:10px}
+.note{background:var(--soft);border-radius:10px;padding:14px 16px;font-size:16px}
+/* range / value bars: <div class="rb"><div class="l">Label<small>note</small></div><div class="t"><i style="width:60%"></i></div><div class="v">$40</div></div> */
+.rb{display:grid;grid-template-columns:220px 1fr 90px;gap:14px;align-items:center;margin:10px 0}
+.rb .l{font-weight:550;font-size:16px;line-height:1.35}.rb .l small{display:block;font-weight:400;color:var(--mute);font-size:14px}
+.rb .t{position:relative;height:22px;background:var(--track);border-radius:6px}
+.rb .t i{position:absolute;top:0;bottom:0;left:0;border-radius:6px;background:var(--bar)}.rb .t i.lo{opacity:.35}
+.rb .v{font-weight:600;text-align:right;font-size:16px}.rb.on .t i{background:var(--accent)}.rb.on .v{color:var(--good)}
+/* stacked bar: <div class="stack"><div style="flex:3;background:var(--c2)">60%</div>...</div> (use --c1..--c7 so white labels pass contrast) */
+.stack{display:flex;height:40px;border-radius:8px;overflow:hidden;color:#fff;font-size:12.5px;font-weight:700;gap:2px}
+.stack div{display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
+/* treemap: set grid-template-columns per chart; fills from --c1..--c7 */
+.tm{display:grid;gap:4px;height:240px}
+.tm>div{border-radius:8px;color:#fff;padding:10px 12px;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
+.tm b{font-size:20px;letter-spacing:-.02em;line-height:1.1}.tm small{font-size:12px}
+/* verdict cards: tinted, ink text; .good .warn .bad .dead */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.grid>*{border-radius:10px;padding:12px 14px;background:var(--soft);color:var(--ink);text-decoration:none;display:flex;flex-direction:column;gap:2px}
+.grid b{font-size:16px;font-weight:600}.grid small{font-size:14px;color:var(--mute);line-height:1.4}
+.grid>.good{background:var(--good-tint)}.grid>.warn{background:var(--warn-tint)}.grid>.bad{background:var(--bad-tint)}
+.grid>.dead{background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--dead)}
+/* people: avatar + name + role, used in cards and table cells */
+.who{display:flex;align-items:center;gap:10px;min-width:0}
+.who img,.who .av{width:32px;height:32px;border-radius:50%;object-fit:cover;flex:none;background:var(--c7);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700}
+.who span{display:flex;flex-direction:column;min-width:0}td .who{min-width:200px}.who b{font-weight:600}.who small{color:var(--mute);font-size:14px;line-height:1.35}
+/* step path, only for a 2 to 4 step people chain (processes and flows are diagram-design diagrams): <div class="path"><span class="step">You</span><span class="arrow" aria-hidden="true"></span>...</div> */
+.path{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.step{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600}
+.step.end{background:var(--good-tint);border-color:transparent;color:var(--good)}
+.arrow{width:16px;height:1.5px;background:var(--faint);position:relative}.arrow::after{content:"";position:absolute;right:-1px;top:-3px;border:4px solid transparent;border-left:5px solid var(--faint);border-right:0}
+/* numbered cards */
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.num{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;font-size:16px}
+.num b{display:block;font-weight:600;margin-bottom:2px}.num span{color:var(--mute);font-size:15px}
+/* verdict matrix: set grid-template-columns per matrix; icons are inline SVG (see demo) */
+.mx{display:grid;align-items:stretch;min-width:560px}
+.mx>div{padding:9px 12px 9px 0;border-bottom:1px solid var(--line);font-size:16px;display:flex;align-items:center;gap:6px;min-height:44px}
+.mx .h{display:block;font-size:14px;color:var(--mute);font-weight:550;border-bottom-color:var(--edge);align-content:end}
+.mx .c{font-weight:600}.mx .why{color:var(--mute);font-size:15px}
+.ic{width:20px;height:20px;vertical-align:-5px;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ic.ok{stroke:var(--good)}.ic.no{stroke:var(--faint)}.ic.q{stroke:var(--warn)}
+/* tables (the script below adds sorting to all, filters only to <table data-filter>) */
+.tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:16px}
+th,td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mute);font-weight:550;border-bottom-color:var(--edge);white-space:nowrap}tr:last-child td{border-bottom:0}
+tbody tr:hover td,tr:hover>td{background:var(--soft)}
+th.dt-sort{cursor:pointer;user-select:none}th.dt-sort::after{content:"";display:inline-block;margin-left:6px;width:6px;height:6px;border-right:1.5px solid var(--faint);border-bottom:1.5px solid var(--faint);transform:rotate(45deg) translateY(-3px);opacity:.5}
+th[aria-sort=ascending]::after{transform:rotate(-135deg) translateY(-1px);opacity:1;border-color:var(--ink)}th[aria-sort=descending]::after{opacity:1;border-color:var(--ink)}
+.dt-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.dt-bar input,.dt-bar select,.dt-bar button{font:inherit;font-size:15px;padding:7px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.dt-bar input{min-width:220px}.dt-bar button{cursor:pointer;color:var(--mute)}.dt-bar button:hover{color:var(--ink)}
+.dt-count{margin-left:auto;font-size:14px;color:var(--mute)}
+/* iterations: newest first. From round 2 on each round is a tab (nav.rounds above); a round's first section says what changed since the previous round in .round-meta. Older pages list rounds in nav.toc (.latest) with earlier ones in <details>. */
+nav.toc a.latest::after{content:"latest";margin-left:6px;font-size:13px;font-weight:600;color:var(--accent)}
+.round-meta{font-size:14px;color:var(--mute);margin:2px 0 14px}
+/* appendix */
+details{border-top:1px solid var(--line);padding:16px 0}details:last-child{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;font-weight:550;font-size:18px;letter-spacing:-.01em}summary::marker{color:var(--accent)}details[open] summary{margin-bottom:12px}
+.src{font-size:15px;line-height:1.9;color:var(--mute)}
+@media (max-width:640px){
+  .wrap{padding:24px 16px 64px}h1{font-size:32px}.lede{font-size:18px}h2{font-size:23px}.one{font-size:21px}table:has(th:nth-child(3)){min-width:620px}
+  nav.toc{margin:22px -16px 0;padding:8px 16px}
+  .stats{grid-template-columns:1fr 1fr}
+  .rb{grid-template-columns:110px 1fr 64px;gap:10px}.panel{padding:16px}
+  .dt-bar input{min-width:0;flex:1}
+}
+/* decision page: options to pick from */
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:14px}
+.opt{background:var(--surface);border:1px solid var(--edge);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;gap:12px;scroll-margin-top:70px}
+/* Recommended: the script tags every card whose chip says so */
+.chip.rec{background:var(--accent);color:var(--on)}
+.opt.on{background:var(--good-tint);border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}.opt.on .chip.good:not(.rec){background:var(--accent);color:var(--on)}.opt.on .preview{background:none}
+.opt-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.opt-h b{font-size:20px;font-weight:600;letter-spacing:-.018em}
+.opt>p{margin:0;color:var(--mute);font-size:16px}.opt.on>p{color:var(--ink)}.opt>p b{font-weight:600}
+.preview{background:var(--soft);border-radius:10px;overflow:hidden;min-height:200px;display:grid;place-items:center;color:var(--mute);font-size:13px;padding:12px;text-align:center}
+.preview img{width:100%;height:auto;display:block}.opt img{max-width:100%;height:auto}
+/* Full size: every image in an option card gets a small expand button (top right) that opens it full size over the page; click or Esc closes. */
+.zoomable{position:relative;display:block}
+.zoom{position:absolute;top:6px;right:6px;width:28px;height:28px;padding:0;border:0;border-radius:8px;background:rgba(20,20,20,.6);color:#fff;display:grid;place-items:center;cursor:zoom-in;opacity:.85;transition:opacity .15s}
+.zoom:hover,.zoom:focus-visible{opacity:1}.zoom:focus-visible{outline:2px solid #fff;outline-offset:-4px}.zoom svg{width:15px;height:15px}
+dialog.zoom-box{padding:0;border:0;background:none;max-width:96vw;max-height:96vh;overflow:visible;cursor:zoom-out}dialog.zoom-box::backdrop{background:rgba(10,10,10,.82)}
+dialog.zoom-box img{display:block;max-width:96vw;max-height:94vh;width:auto;height:auto;border-radius:8px}
+.pc{margin:0;padding:0;list-style:none;font-size:15px;display:grid;gap:4px}
+.pc li{position:relative;padding-left:18px}
+.pc li::before{content:"";position:absolute;left:0;top:.55em;width:7px;height:7px;border-radius:50%;background:var(--good)}.pc li.con::before{background:var(--bad)}
+.pick{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:auto;font:inherit;font-size:16px;font-weight:600;padding:12px 18px;border-radius:12px;border:1.5px solid var(--edge);background:var(--surface);color:var(--ink);cursor:pointer}
+.pick::before{content:"";flex:none;width:16px;height:16px;box-sizing:border-box;border:1.5px solid currentColor;border-radius:50%;display:grid;place-items:center;font-size:11px;line-height:1}
+.opts[data-multi] .pick::before{border-radius:4px}
+.pick:hover{border-color:var(--accent);background:var(--accent-tint)}
+.opt.on .pick{background:var(--accent);border-color:var(--accent);color:var(--on)}.opt.on .pick::before{content:"\2713";background:var(--on);color:var(--accent);border-color:var(--on)}
+/* Focus: in an answered single-pick question the cards you did not pick fade (no blur); in the questions area every question but the one
+   on screen fades (.away, set by the script). Dim only, never blur: the reader asked for it. Keyboard focus brings any of them back; hover mostly does, after a beat. */
+.opts[data-q] .opt,.away{transition:opacity .3s}
+.opts:has(.opt.on):not([data-multi],[data-rows]) .opt:not(.on)>:is(.preview,.zoomable,img,video){opacity:.7}.away{opacity:.5}
+.opts .opt:not(.on):is(:hover,:focus-within)>:is(.preview,.zoomable,img,video),.away:focus-within{opacity:1!important}
+.away:hover{opacity:.85;transition-delay:.25s} /* a resting mouse should not undo focus at once */
+/* answers: Copy results (Send results when served, with a Copy button before it) pinned at the right of the sticky nav, and after
+   a copy a Close tab button right next to it (the script wraps them in .acts; Close tab springs in with Motion). A note box under each question. */
+:is(nav.toc,nav.rounds) .acts{flex:none;margin-left:auto;position:sticky;right:0;display:flex;gap:6px;background:var(--bg);box-shadow:-14px 0 10px var(--bg),32px 0 0 var(--bg)}
+:is(nav.toc,nav.rounds) .acts button{flex:none;font:inherit;font-size:15px;font-weight:600;padding:7px 16px;border-radius:999px;border:1px solid var(--ink);background:var(--ink);color:var(--on);cursor:pointer;white-space:nowrap}
+:is(nav.toc,nav.rounds) .acts .close-tab,:is(nav.toc,nav.rounds) .acts .copy-one{background:var(--soft);border-color:var(--soft);color:var(--ink)}:is(nav.toc,nav.rounds) .acts [hidden]{display:none}
+/* Results button (Send or Copy): violet, the page's one go action. Tinted until every question is answered, then solid. */
+:is(nav.toc,nav.rounds) .acts .copy-all,.next-q.send{display:inline-flex;align-items:center;gap:8px;background:var(--good-tint);color:var(--good);border-color:transparent}
+:is(nav.toc,nav.rounds) .acts .copy-all.ready,.next-q.send.ready,.next-q.send.ready:hover{background:var(--accent);border-color:var(--accent);color:var(--on)}.next-q.send:hover{background:var(--mark)}
+:is(nav.toc,nav.rounds) .acts .done{background:var(--accent);border-color:var(--accent);color:var(--on)}
+/* Next question: under each question's note box; jumps to the next question (the last one to the general note, whose button sends). Fills once answered. */
+.next-q{display:flex;align-items:center;gap:8px;width:max-content;margin:10px 0 0 auto;font:inherit;font-size:16px;font-weight:600;padding:10px 18px;border-radius:12px;border:1.5px solid var(--edge);background:var(--surface);color:var(--ink);cursor:pointer}
+.next-q:hover{background:var(--soft)}.next-q kbd{font:600 11px/1 var(--font);opacity:.6;margin-left:2px}@media (hover:none){.next-q kbd{display:none}}
+/* Cmd+Enter confirmation: every answer as it will be sent, then Keep editing or Send results. */
+dialog.send-box{width:min(560px,calc(100vw - 32px));padding:22px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink)}
+dialog.send-box::backdrop{background:rgba(20,20,20,.35)}.send-box h3{margin:0 0 6px;font-size:18px;letter-spacing:-.01em}
+.send-box .sb-n{margin:0 0 10px;font-size:13.5px;color:var(--bad)}.send-box .sb-n:empty{display:none}
+.send-box pre{max-height:min(50vh,360px);overflow:auto;margin:0 0 16px;padding:12px;border-radius:10px;background:var(--soft);font:12.5px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap}
+.sb-a{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}.sb-a .next-q{margin:0}.next-q.ready,.next-q.ready:hover{background:var(--ink);border-color:var(--ink);color:var(--on)}
+.opts[data-q]{scroll-margin-top:72px}
+/* Notes: a box under each question, and one general note ("Anything else?") before the last Send results. They grow as you type. */
+.qnote{display:block;width:100%;min-height:42px;margin-top:10px;padding:11px 14px 11px 38px;font:inherit;font-size:16px;line-height:1.45;color:var(--ink);background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%235c5c56' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.8 2.7l2.5 2.5-7.6 7.6-3.2.7.7-3.2z'/%3E%3C/svg%3E") 12px 13px/15px no-repeat;border:1px solid var(--line);border-radius:12px;resize:none;overflow:hidden;transition:border-color .15s,background-color .15s,box-shadow .15s}
+.qnote::placeholder{color:var(--mute)}.qnote:hover{border-color:var(--faint)}
+.qnote:not(:placeholder-shown){border-style:solid;border-color:var(--line);background-color:var(--surface)}
+.qnote:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--good-tint)}
+/* Pasted images: paste (Cmd+V) or drop images on any note; each shows as a thumbnail under it with a remove button. Send results carries them. */
+.qnote.drop{border-style:solid;border-color:var(--ink);background-color:var(--surface)}
+.pics{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.qnote[hidden]+.pics{display:none}
+.pic{position:relative;width:72px;height:72px;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--soft)}
+.pic img{width:100%;height:100%;object-fit:cover;display:block}.pic.raw{display:grid;place-items:center;font-size:12px;color:var(--mute)}
+.pic button{position:absolute;top:3px;right:3px;width:20px;height:20px;padding:0;border:0;border-radius:50%;background:rgba(20,20,20,.7);color:#fff;font:600 13px/20px var(--font);cursor:pointer}
+.pics::after{content:"Copy results leaves images out; Send results takes them.";flex-basis:100%;font-size:12.5px;color:var(--mute)}body.live .pics::after{display:none}
+.row .pics{grid-column:2;margin:0}@media (max-width:640px){.row .pics{grid-column:1}}
+.gnote{margin:32px 0 0;padding:22px 0 0;border-top:1px solid var(--line)}
+.gnote label{display:block;font-size:22px;font-weight:600;letter-spacing:-.01em}.gnote label span{font-weight:500;color:var(--mute)}
+.gnote p{margin:4px 0 0;font-size:16px;color:var(--mute)}.gnote .qnote{min-height:88px}
+/* Multi-select questions (data-multi): a bar above the options with the count and Select all / Deselect all. */
+.qbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px;font-size:13.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+.qbar button{font:inherit;font-weight:600;color:var(--ink);background:none;border:0;padding:4px 2px;cursor:pointer;text-decoration:underline;text-decoration-color:var(--scroll);text-underline-offset:3px}
+.qbar button:hover{text-decoration-color:var(--ink)}.qbar button:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:4px}
+/* Row picks (data-rows): approve a set item by item, one pick per row (one still per character). Each .row[data-row] holds small
+   .opt tiles; the script adds the row name, a Redo tile and a note per row, and a bar with Pick all recommended. Click a tile to pick it. */
+.opts[data-rows]{display:block}
+.row{display:grid;grid-template-columns:140px minmax(0,1fr);gap:8px 18px;padding:16px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0;padding-top:4px}
+.row-h{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding-top:2px}
+.row-h b{font-size:15px;letter-spacing:-.01em}
+.row-t{display:flex;flex-wrap:wrap;gap:10px}.row-t>.opt{flex:0 1 240px;min-width:0}
+.opts[data-rows] .opt{padding:6px 6px 8px;gap:6px;cursor:pointer}
+.opts[data-rows] .opt img{width:100%;height:auto;border-radius:7px;display:block;background:var(--soft)}
+.opts[data-rows] .opt-h{gap:4px 6px;padding:0 2px}.opts[data-rows] .opt-h b{font-size:13.5px}.opts[data-rows] .chip{font-size:11px}
+.opts[data-rows] .opt>p{font-size:12.5px;padding:0 2px}
+.opts[data-rows] .pick{font-size:13px;padding:6px 10px;border-radius:8px}
+.opts[data-rows] .redo{border-style:dashed}
+.redo-i{flex:1;min-height:120px;display:grid;place-items:center;border-radius:7px;background:var(--soft);color:var(--mute)}.redo-i svg{width:40px;height:40px}
+.redo.on .redo-i{color:var(--ink)}
+.row:has(.opt.on) .opt:not(.on) img{opacity:.6}
+.row-add{font:inherit;font-size:12.5px;font-weight:600;color:var(--mute);background:none;border:0;padding:2px 0;cursor:pointer;text-decoration:underline;text-decoration-color:var(--scroll);text-underline-offset:3px}
+.row-add:hover{color:var(--ink)}.row .qnote{grid-column:2;margin:0}.row .qnote[hidden],.row-add[hidden]{display:none}
+@media (max-width:640px){.row{grid-template-columns:1fr}.row-h{flex-direction:row;justify-content:space-between;align-items:baseline}.row-t>.opt{flex:1 1 calc(50% - 5px)}
+  .opts[data-rows] .redo{flex:1 1 100%;flex-direction:row;align-items:center;text-align:left}.redo>p{flex:1}.redo-i{flex:0 0 40px;min-height:40px}.redo-i svg{width:20px;height:20px}.redo .pick{width:auto;margin:0}.row .qnote{grid-column:1}}
+/* Question wizard: on screens 1180px and wider, a docked white panel down the left edge, there from the start; the page sits beside it.
+   Every question is a step with your answer, the one on screen in bold, click to jump, a last step for the general note. Phones use Next question. */
+.wiz{display:none}
+@media (min-width:1180px){
+  body:has(.opts[data-q]) .wrap{margin-left:calc(256px + max(0px, (100vw - 256px - 1120px) / 2))}
+  .wiz{display:block;position:fixed;z-index:11;inset:0 auto 0 0;width:256px;overflow:hidden auto;padding:28px 18px 24px 22px;background:var(--surface);border-right:1px solid var(--line)}
+  /* rounds: the questions live on the first (newest) round; on an older round the sidebar steps aside */
+  body:has(.round[hidden] .opts[data-q]) .wrap{margin-left:auto}body:has(.round[hidden] .opts[data-q]) .wiz{display:none}
+}
+.wiz-h{display:flex;justify-content:space-between;gap:6px;margin:0 0 14px;font-size:14px;font-weight:600;white-space:nowrap}
+.wiz-h .wq{color:var(--ink)}.wiz-h .wn{color:var(--mute);font-weight:600;font-variant-numeric:tabular-nums}
+.wiz ol{list-style:none;margin:0;padding:0}
+.wiz li{position:relative}
+.wiz li:not(:last-child)::after{content:"";position:absolute;left:11.25px;top:33px;bottom:-3px;width:1.5px;border-radius:1px;background:var(--line)}
+.wiz li.done:not(:last-child)::after{background:var(--accent)}
+.wiz li button{display:grid;grid-template-columns:24px minmax(0,1fr);width:100%;column-gap:12px;align-items:start;padding:6px 0 10px;border:0;border-radius:8px;background:none;font:inherit;text-align:left;color:var(--mute);cursor:pointer}
+.wiz li button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.wiz i{grid-row:span 2;width:24px;height:24px;border:1.5px solid var(--scroll);border-radius:50%;display:grid;place-items:center;font:normal 700 12px/1 var(--font);color:var(--mute);background:var(--surface);transition:background-color .2s,border-color .2s}
+.wiz .on i{border-color:var(--accent);color:var(--accent)}.wiz .extra i{border-style:dashed}
+.wiz .done i{background:var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 6.2l2.3 2.3L9.5 3.8'/%3E%3C/svg%3E") center/12px no-repeat;border-color:var(--accent);color:transparent}
+.wiz .wt{font-size:15px;font-weight:500;line-height:1.35;padding-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;transition:opacity .15s}
+.wiz .wa{margin-top:2px;font-size:14px;line-height:1.35;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .15s}.wiz .wa:empty{display:none}
+.wiz li button:hover .wt,.wiz .on .wt{color:var(--ink)}.wiz .on .wt{font-weight:650}
+/* hover help: data-tip on any element (SVG diagram node, bar, row). Lines "What: ..." / "Why: ..." get a bold label. Opens on hover, keyboard focus or tap. */
+[data-tip]{cursor:help}
+.tip{position:fixed;z-index:50;max-width:min(340px,calc(100vw - 16px));padding:10px 12px;border-radius:10px;background:var(--ink);color:var(--on);font-size:15px;line-height:1.45;pointer-events:none}.tip div+div{margin-top:4px}
+/* facelift motion: the nav marker slides; a stat lifts on hover (the script at the end; nothing waits on it) */
+a.stat{transition:transform .2s cubic-bezier(.16,1,.3,1)}a.stat:hover{transform:translateY(-2px)}
+nav.toc.slide a.on{background:none;box-shadow:none}
+nav.toc .pill{position:absolute;top:10px;left:0;height:35px;border-radius:999px;background:var(--good-tint);z-index:-1;pointer-events:none;opacity:0}
+
+/* the move as a button, when it is a link: <p class="one"><a class="go" href="...">Send Dana the contract</a></p>. No frame, no label: the button is loud enough. */
+.cta:has(.go){background:none;padding:0;overflow:visible}.cta:has(.go) .one{padding:0;text-align:left}
+.go{display:inline-block;padding:14px 22px;border-radius:12px;background:var(--ink);color:var(--on);font-size:18px;font-weight:600;letter-spacing:-.01em;text-decoration:none}.go:hover{background:var(--accent)}
+/* short page (body.short): one narrow column for a page that is mostly words. ul.list: what the move needs, one plain line each. figure: one picture, its caption says what it shows. */
+.short .wrap{max-width:744px}.list{list-style:none;margin:8px 0 0;padding:0}.list li{padding:12px 0;font-size:17px}.list li+li{border-top:1px solid var(--line)}
+figure{margin:28px 0 0}figcaption{font-size:16px;font-weight:600;margin-bottom:10px}figure img{display:block;width:100%;height:auto;border-radius:12px}
+/* the last line: links to related pages (.sub), then date, model and effort (.made, written by the script from the metas) */
+.sub{white-space:normal}.made{margin:44px 0 0;font-size:13px;color:var(--mute)}.sub+.made{margin-top:6px}
+
+/* --- type: the question small and grey, the answer huge, details small. Every fact once --- */
+h1{font-size:19px;font-weight:500;color:var(--mute);letter-spacing:-.01em}.lede{font-size:42px;font-weight:600;line-height:1.1;letter-spacing:-.034em;max-width:26ch;margin:10px 0 14px;text-wrap:balance}
+.dh{flex-direction:column;align-items:flex-start;gap:4px 14px}h2{font-size:18px;font-weight:500;color:var(--mute);letter-spacing:-.01em}
+.dh .chip{background:none!important;padding:0;white-space:normal;font-size:32px;line-height:1.14;letter-spacing:-.03em;font-weight:600}.dh .chip::before{display:none}
+.dh:not(:has(.chip)) h2,section>h2{font-size:26px;font-weight:600;color:var(--ink);letter-spacing:-.022em}
+section[id$=appendix] h2{font-size:18px!important;font-weight:600!important;letter-spacing:-.01em!important}summary{font-size:15px;font-weight:500}
+.one{font-size:26px}.go-next{font-size:18px;font-weight:550;margin:18px 0 0}
+.thesis,.cap,.src{font-size:14px!important;color:var(--mute)}.sub,.round-meta{font-size:13px}.report-back{font-size:13px!important}nav.toc a{font-size:14px}.chip{font-size:13px}
+.note{font-size:14px;color:var(--mute)}.note b{color:var(--ink)}
+td{font-size:14px;color:var(--mute)}td:first-child{font-size:16px;color:var(--ink);font-weight:500}th{font-size:13px}
+.wrap{padding-top:22px}.cta{margin-top:20px}section{margin-top:56px}header+section{margin-top:48px}header+.sub,section+.sub{margin-top:36px}
+@media(max-width:640px){h1{font-size:17px}.lede{font-size:30px}.one{font-size:22px}.dh .chip{font-size:26px}}
+
+/* --- rounds: a list down the left edge (picture, name, what was decided), the open round's questions under it. Phones: the same list opens from the top bar --- */
+.side{border:0;padding:0;margin:0;background:var(--bg);color:var(--ink)}
+.side>p{margin:0;padding:22px 20px 10px;font-size:13px;font-weight:600;color:var(--mute)}
+.side ol{list-style:none;margin:0;padding:0 10px 24px;display:grid;gap:2px}
+.side .rd{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center;padding:8px;border-radius:14px;text-decoration:none;color:var(--ink)}
+.side .rd:hover{background:var(--soft)}.side .on>.rd{background:var(--good-tint)}
+.side .th{width:64px;height:52px;border-radius:9px;overflow:hidden;background:var(--track);display:grid;place-items:center;font-size:18px;font-weight:600;color:var(--mute)}
+.side .on .th{background:var(--surface);color:var(--good)}.side .th>*{width:100%;height:100%;object-fit:cover;display:block}
+.side .rd b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15px;font-weight:550;line-height:1.25;letter-spacing:-.01em}.side .on .rd b{font-weight:650}
+.side .rd small{display:block;margin-top:2px;font-size:13px;line-height:1.3;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.side .rd small.yes{color:var(--good)}
+.side .wiz{display:none}.side .on>.wiz{display:block;position:static;width:auto;padding:12px 6px 14px 24px;border:0;background:none;overflow:visible}.side .wiz-h{display:none}.side .wiz ol{padding:0;display:block}
+.now{display:flex;align-items:center;gap:8px;min-width:0;font:600 15px/1.2 var(--font);color:var(--ink);background:var(--soft);border:0;border-radius:999px;padding:10px 16px;cursor:pointer}.now span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.now svg{flex:none}
+@media (min-width:1180px){
+  .side{display:block!important;position:fixed;z-index:11;inset:0 auto 0 0;width:300px;height:auto;max-height:none;overflow:hidden auto;border-right:1px solid var(--line);scrollbar-width:thin}
+  body:has(.side) .wrap{margin-left:calc(300px + max(0px,(100vw - 300px - 1120px)/2))!important}
+  .now{display:none}nav.rounds:not(:has(.acts)){display:none}nav.rounds{width:max-content;margin:-68px 0 14px auto;background:none}nav.rounds .acts{background:none;box-shadow:none}
+}
+@media (max-width:1179px){.side:popover-open{position:fixed;inset:auto 0 0 0;width:100%;max-height:78vh;overflow:auto;border-radius:22px 22px 0 0}.side::backdrop{background:rgb(13 14 16/.45)}}
+@media (max-width:640px){.now span{max-width:40vw}}
+@media(min-width:1180px) and (max-width:1399px){.side{width:256px}body:has(.side) .wrap{margin-left:256px!important;padding-inline:28px}.side .rd{grid-template-columns:52px minmax(0,1fr);gap:10px}.side .th{width:52px;height:44px}}
+
+/* --- options and questions --- */
+.opt{position:relative}.opt-h b{font-size:21px}.opt>p{font-size:14px;line-height:1.45}.opt>p b{display:block;font-size:16px;color:var(--ink);margin-bottom:3px}.opt.on>p{color:var(--mute)}.opt.on>p b{color:var(--ink)}
+.opt>a,.opt>p a{font-size:14px}.pc{font-size:14px;color:var(--mute)}.panel>ul.pc{color:var(--ink);font-size:17px!important}.pick,.next-q,.qnote{font-size:15px}.preview>svg{width:100%;height:auto;display:block;border-radius:10px}.preview:has(>:is(img,svg,video,a,.zoomable)){padding:0;min-height:0;background:none;gap:6px}
+/* Send: one button, top right, made by the script. Section links step aside for it */
+body:has(nav.rounds .acts) nav.toc,.gnote .send,.acts .copy-one{display:none!important}
+/* a page that asks: the question is the headline, the title above it is a small line */
+.wrap:has(.opts[data-q])>header+section,.round:has(.opts[data-q])>header+section{margin-top:30px}
+:is(.wrap,.round):has(.opts[data-q])>header .lede{font-size:18px;font-weight:400;line-height:1.4;letter-spacing:0;color:var(--mute);max-width:70ch;margin:4px 0 0}
+section:has(.opts[data-q]) h2{font-size:32px!important;font-weight:600!important;letter-spacing:-.03em!important;line-height:1.12;color:var(--ink)!important}
+/* a card is the button: its circle ticks, nothing else to press. Recommended sits on the edge, so names and pictures stay level */
+.opts[data-q]:not([data-rows]),.opts:not([data-rows]):has(.chip.rec){margin-top:26px}.opts[data-q]:not([data-rows]) .opt{cursor:pointer;gap:12px;transition:border-color .15s,background-color .15s}
+.opts[data-q]:not([data-rows]) .opt:not(.on):hover{border-color:var(--ink)}
+.opts[data-q]:not([data-rows]) .opt-h{padding-right:40px;min-height:28px;flex-wrap:nowrap}
+.opts:not([data-rows]) .chip.rec{position:absolute;left:14px;top:-13px;padding:6px 11px;font-size:13px}.chip.rec::before{display:none}.opts:not([data-q]) .opt .chip.rec{background:var(--soft);color:var(--mute)}
+.opts[data-q]:not([data-rows]) .pick{position:absolute;top:15px;right:15px;width:28px;height:28px;padding:0;margin:0;border-radius:50%;font-size:0;background:var(--surface)}
+.opts[data-multi] .pick{border-radius:9px!important}.opts[data-q]:not([data-rows]) .pick::before{display:none}
+.opts[data-q]:not([data-rows]) .opt.on .pick,.opts:not([data-q],[data-rows]) .opt.on::after{background:var(--accent) var(--tick) center/16px no-repeat}
+.opts:not([data-q],[data-rows]) .opt.on::after{content:"";position:absolute;top:15px;right:15px;width:28px;height:28px;border-radius:50%}
+.opts[data-q] .preview img{max-height:74vh;object-fit:contain;background:var(--soft)}@media(hover:hover){.zoom{opacity:0}.opt:hover .zoom,.zoom:focus-visible{opacity:1}}
+/* decided: names in a row share one size, so the pictures under them line up; the picked one is darker and ticked, the others step back */
+.opts:not([data-q]) .opt-h{min-height:30px}.opts:not([data-q]) .opt-h b{font-size:20px}.opts:not([data-q]) .opt.on .opt-h{padding-right:40px}
+.opts:not([data-q]):has(.opt.on) .opt:not(.on) .opt-h b{font-weight:500;color:var(--mute)}.opts:not([data-q]):has(.opt.on) .opt:not(.on)>p b{font-size:14px;font-weight:500;color:var(--mute)}
+/* a note is a quiet line until you write in it; a question without cards is answered in words, so there it is a box. Next appears once you have answered */
+.qnote{border-color:transparent;padding-left:30px;background-position:6px 14px}.qnote:hover{border-color:transparent;background-color:var(--soft)}.qnote:focus{min-height:92px}
+.opts:not(:has(.opt)){display:none}.opts:not(:has(.opt))+.qnote{min-height:92px;margin-top:18px;border-color:var(--edge)}
+.gnote{margin-top:44px;padding:0;border:0}.gnote.one{display:none}.gnote label{font-size:18px}.gnote .qnote{min-height:46px;margin-left:-6px}.gnote .qnote:focus{min-height:110px}
+.next-q:not(.ready,.send,.sb-no),.next-q kbd,.side .wiz-h,.wiz.few{display:none!important}.side .wiz .wa{white-space:nowrap}
+body:has(.round:not([hidden])):not(:has(.round:not([hidden]) .opts[data-q])) .acts{display:none}
+@media(min-width:1180px){body:has(.round:not([hidden])):not(:has(.round:not([hidden]) .opts[data-q])) nav.rounds{display:none}body:has(.wiz.few):not(:has(.side)) .wrap{margin-left:auto}}
+/* end of the template. A page's own rules go below this line */
 </style>
 </head>
 <body>
-<a class="report-back" href="index.html">All decisions</a>
-<main></main>
+<div class="wrap">
+  <a class="report-back" dir="ltr" href="index.html" style="display:inline-block;margin:0 0 18px;padding:6px 14px;border-radius:999px;background:#141414;color:#fff;text-decoration:none;font:600 13px/1.4 -apple-system,BlinkMacSystemFont,&quot;Segoe UI&quot;,sans-serif">&larr; All decisions</a>
+  <nav class="rounds"><a href="#round-2">Sign-up screen</a><a href="#round-1">Where to start</a></nav>
+  <!-- One round: no nav.rounds and no div.round wrapper, plain ids. From round 2 on, a new div.round goes on top, ids prefixed, and the older one keeps its cards. -->
+  <div class="round" id="round-2">
+  <header>
+    <h1>Sign-up flow</h1>
+    <!-- optional, one line the questions need: <p class="lede">...</p> -->
+  </header>
+
+  <section id="round-2-screen">
+    <div class="dh"><h2>Which sign-up do we ship?</h2></div>
+    <p class="thesis">B is my pick: people see the whole form before they start.</p>
+    <!-- .opts[data-q] is one question. Two to four cards, each with its own preview (picture, video, mock) when there is something to see, and one line.
+         data-multi allows several picks. No cards at all: the user answers in words. -->
+    <div class="opts" data-q="Which sign-up do we ship?">
+      <article class="opt" data-key="A" data-name="One step at a time">
+        <div class="opt-h"><b>A. One step at a time</b></div>
+        <div class="preview"><svg viewBox="0 0 320 200" aria-hidden="true"><rect width="320" height="200" fill="#ececef"/><rect x="90" y="70" width="140" height="18" rx="5" fill="#fff"/><rect x="90" y="100" width="70" height="18" rx="5" fill="#0d0e10"/></svg></div>
+        <p>Four short screens, one field each.</p>
+        <button class="pick" type="button">Pick A</button>
+      </article>
+      <article class="opt" data-key="B" data-name="Everything at once">
+        <div class="opt-h"><b>B. Everything at once</b><span class="chip good">Recommended</span></div>
+        <div class="preview"><svg viewBox="0 0 320 200" aria-hidden="true"><rect width="320" height="200" fill="#ececef"/><rect x="90" y="34" width="140" height="18" rx="5" fill="#fff"/><rect x="90" y="60" width="140" height="18" rx="5" fill="#fff"/><rect x="90" y="86" width="140" height="18" rx="5" fill="#fff"/><rect x="90" y="112" width="140" height="18" rx="5" fill="#fff"/><rect x="90" y="142" width="140" height="18" rx="5" fill="#0d0e10"/></svg></div>
+        <p>One screen, four fields, one button.</p>
+        <button class="pick" type="button">Pick B</button>
+      </article>
+    </div>
+  </section>
+
+  <section id="round-2-screens">
+    <div class="dh"><h2>Which screens stay?</h2></div>
+    <p class="thesis">Take as many as you like.</p>
+    <div class="opts" data-q="Which screens stay?" data-multi>
+      <article class="opt" data-key="A" data-name="Welcome">
+        <div class="opt-h"><b>A. Welcome</b><span class="chip good">Recommended</span></div>
+        <div class="preview"><svg viewBox="0 0 320 200" aria-hidden="true"><rect width="320" height="200" fill="#ececef"/><circle cx="160" cy="80" r="26" fill="#fff"/><rect x="100" y="124" width="120" height="18" rx="5" fill="#fff"/></svg></div>
+        <p>Says what the app does.</p>
+        <button class="pick" type="button">Pick A</button>
+      </article>
+      <article class="opt" data-key="B" data-name="First result">
+        <div class="opt-h"><b>B. First result</b><span class="chip good">Recommended</span></div>
+        <div class="preview"><svg viewBox="0 0 320 200" aria-hidden="true"><rect width="320" height="200" fill="#ececef"/><rect x="80" y="44" width="160" height="112" rx="10" fill="#fff"/></svg></div>
+        <p>Shows one finished example.</p>
+        <button class="pick" type="button">Pick B</button>
+      </article>
+      <article class="opt" data-key="C" data-name="Tips">
+        <div class="opt-h"><b>C. Tips</b></div>
+        <div class="preview"><svg viewBox="0 0 320 200" aria-hidden="true"><rect width="320" height="200" fill="#ececef"/><rect x="80" y="56" width="160" height="18" rx="5" fill="#fff"/><rect x="80" y="90" width="160" height="18" rx="5" fill="#fff"/><rect x="80" y="124" width="160" height="18" rx="5" fill="#fff"/></svg></div>
+        <p>Three tips before the first use.</p>
+        <button class="pick" type="button">Pick C</button>
+      </article>
+    </div>
+  </section>
+
+  <section id="round-2-label">
+    <div class="dh"><h2>What does the button say?</h2></div>
+    <p class="thesis">Two or three words, in your voice.</p>
+    <div class="opts" data-q="What does the button say?"></div>
+  </section>
+  </div>
+
+  <div class="round" id="round-1">
+  <header>
+    <h1>Where do new users start?</h1>
+    <p class="lede">With the form. The tour waits.</p>
+  </header>
+  <section id="round-1-start">
+    <!-- a settled question: the answer as a chip next to it, the picked card gets class "on", no data-q, no Pick buttons. Sent answers look like this by themselves. -->
+    <div class="dh"><h2>What comes first?</h2><span class="chip good">The form</span></div>
+    <div class="opts">
+      <article class="opt on"><div class="opt-h"><b>A. The form</b></div><div class="preview"><svg viewBox="0 0 320 200" aria-hidden="true"><rect width="320" height="200" fill="#ececef"/><rect x="90" y="46" width="140" height="18" rx="5" fill="#fff"/><rect x="90" y="76" width="140" height="18" rx="5" fill="#fff"/><rect x="90" y="106" width="140" height="18" rx="5" fill="#fff"/></svg></div><p>Sign up, then look around.</p></article>
+      <article class="opt"><div class="opt-h"><b>B. A tour</b></div><div class="preview"><svg viewBox="0 0 320 200" aria-hidden="true"><rect width="320" height="200" fill="#ececef"/><circle cx="120" cy="100" r="16" fill="#fff"/><circle cx="160" cy="100" r="16" fill="#fff"/><circle cx="200" cy="100" r="16" fill="#fff"/></svg></div><p>Look around, then sign up.</p></article>
+    </div>
+  </section>
+  <p class="sub">2026-01-02 09:30</p>
+  </div>
+</div>
 <script>
-/* The engine: draws script#page. Nothing to edit here. */
-const D=JSON.parse(document.getElementById("page").textContent),qs=D.questions||[],pics=g=>g.rounds.some(r=>r.img?.length),past=[...D.decided||[]].sort((a,b)=>pics(b)-pics(a)),N=qs.length,R=D.round||"page",M=document.querySelector("main"),L="ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-const $=(s,r=M)=>r.querySelector(s),$$=(s,r=M)=>[...r.querySelectorAll(s)],esc=s=>String(s).replace(/[&<>"]/g,c=>`&#${c.charCodeAt()};`),ls=x=>[x??[]].flat().filter(Boolean);
-const ic=(d,s=18)=>`<svg width="${s}" height="${s}" viewBox="0 0 20 20" aria-hidden="true"><path d="${d}"/></svg>`,I={back:"M12 4.5 6.5 10l5.5 5.5",ok:"M4.5 10.5l3.5 3.5 7.5-8",no:"M5 10h10",send:"M4 10h12M11 5l5 5-5 5",down:"M10 4v12M5 11l5 5 5-5",up:"M10 16V4M5 9l5-5 5 5",x:"M6 6l8 8M14 6l-8 8",out:"M7 13 13.5 6.5M8 6.5h5.5V12",pic:"M4 5h12v10H4zM4 13l3.5-3.5 3 3 2-2L16 13.5",find:"M9 4a5 5 0 1 0 0 10A5 5 0 0 0 9 4zM13 13l4 4",ex:"M11.5 4H16v4.5M16 4l-5 5M8.5 16H4v-4.5M4 16l5-5"};
-const star='<svg width="14" height="14" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.8l2.5 5.3 5.8.7-4.3 4 1.2 5.7L10 14.7l-5.2 2.8L6 11.8l-4.3-4 5.8-.7z"/></svg>';
-const MO="Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" "),meta=k=>document.querySelector(`meta[name="report-${k}"]`)?.content||"",Y=meta("date").slice(0,4),day=d=>String(d||"").replace(/^(\d{4})-(\d\d)-(\d\d).*$/,(_,y,m,n)=>`${+n} ${MO[m-1]}${y===Y?"":" "+y}`);
-const calm=matchMedia("(prefers-reduced-motion: reduce)").matches,phone=()=>innerWidth<=820,glide=el=>el?.scrollIntoView({behavior:calm?"auto":"smooth",block:"start"});
-const st=[...qs,0].map(()=>({sel:[],val:"",said:"",shot:0,note:"",pics:[]}));
-let i=0,hold=true,live=false,sent=false,copied=false,nth=0; // i = the question in view, hold = stay on it until the reader scrolls
-const drawn=o=>!!(o.img||o.html||o.page||o.dots),seen=q=>!!q.opts?.some(drawn),plain=!qs.some(seen)&&!past.some(g=>g.rounds.some(r=>r.img?.length||r.html));
-const got=n=>!!(st[n].said||st[n].sel.length||st[n].val),has=n=>got(n)||!!st[n].note||st[n].pics.length>0,count=()=>qs.filter((_,n)=>has(n)).length,recs=q=>[q.rec??[]].flat();
-const keys=n=>qs[n].opts?st[n].sel.map(k=>L[k]):[],name=n=>st[n].said||(qs[n].opts?st[n].sel.map(k=>`${L[k]}. ${qs[n].opts[k].n}`).join(", "):st[n].val);
-/* an option: its name, what it looks like, its words */
-const media=(f,alt)=>/\.(mp4|webm)$/.test(f)?`<video src="${esc(f)}" muted loop autoplay playsinline aria-label="${esc(alt)}"></video>`:`<img src="${esc(f)}" alt="${esc(alt)}" draggable="false">`;
-const look=(q,o,shot)=>{if(o.html)return`<div class="im mk"><div class="fit"><div class="mock" style="width:${o.w||640}px">${o.html}</div></div></div>`;if(o.page){const w=o.w||1440,h=o.h||900;return`<div class="im mk"><div class="fit"><div class="mock" style="width:${w}px"><iframe src="${esc(o.page)}" width="${w}" height="${h}" title="${esc(o.n)}" tabindex="-1"></iframe></div></div></div>`}
-  if(o.dots){const[y,t,c]=o.dots;return`<div class="im mk"><div class="fig"><span class="ds">${Array.from({length:t},(_,k)=>`<i class="d${k<y?" y":""}"></i>`).join("")}</span><p>${esc(c||"")}</p></div></div>`}
-  const f=ls(o.img);return(q.shots&&f.length?[f[shot]??f[0]]:f).map(x=>`<div class="im">${media(x,o.n)}<button class="ex" data-ex aria-label="${esc(o.n)}, full size">${ic(I.ex)}</button></div>`).join("")};
-const pm=o=>ls(o.up).length+ls(o.down).length?`<ul class="pm">${ls(o.up).map(x=>`<li>${ic(I.ok,16)}${esc(x)}</li>`).join("")}${ls(o.down).map(x=>`<li>${ic(I.no,16)}${esc(x)}</li>`).join("")}</ul>`:"";
-const cards=n=>{const q=qs[n],s=phone()&&q.phone!=null?q.phone:st[n].shot;return q.opts.map((o,k)=>{const r=recs(q).includes(k)?`<em class="rec">${star}Recommended</em>`:"",list=!seen(q);
-  return`<div class="cd" data-c="${n},${k}">${list?"":r}<button class="nm" aria-pressed="false"><i class="k"><span>${L[k]}</span>${ic(I.ok,18)}</i><b dir="auto">${esc(o.n)}</b>${list?r:""}</button>${list?"":`<div class="ims">${look(q,o,s)}</div>`}<div class="tx">${o.l?`<p dir="auto">${esc(o.l)}</p>`:""}${pm(o)}${o.link||o.page?`<a class="live" href="${esc(o.link||o.page)}" target="_blank" rel="noopener">Try it live${ic(I.out,16)}</a>`:""}</div></div>`}).join("")};
-const fit=()=>{for(const m of $$(".mock")){const p=m.parentElement,s=Math.min(p.clientWidth/m.offsetWidth,p.clientHeight/m.offsetHeight,1.4)||1;m.style.transform=`scale(${s}) translate(-50%,-50%)`}};
-/* the page */
-const box=n=>`<div class="box" data-b="${n}"><textarea ${qs[n]?.long?`data-v rows="7" dir="auto" aria-label="${esc(qs[n].q)}" placeholder="${esc(qs[n].ph||"Write it here")}, or paste a picture"`:`rows="1" dir="auto" aria-label="Note" placeholder="${n===N?"Write anything":"Add a note"}, or paste a picture"`}></textarea><div class="ft"><label class="add">${ic(I.pic)}Picture<input type="file" accept="image/*" multiple></label></div></div>`;
-const why=q=>{const t=[q.why,q.many&&"Pick as many as you like."].filter(Boolean).join(" ");return t?`<p class="why" dir="auto">${esc(t)}</p>`:""},wide=n=>n>4?3:n===4?2:n;
-const made=()=>{const d=meta("date").match(/^(\d+)-(\d+)-(\d+)(?: (\d+:\d+))?/);return`<p class="made">${[d&&`${+d[3]} ${MO[d[2]-1]} ${d[1]}${d[4]?` ${d[4]}`:""}`,meta("model"),meta("effort")&&`${meta("effort")} effort`].filter(Boolean).map(esc).join(", ")}</p>`};
-const round=r=>`<article class="${r.no?"no":""}"${r.id?` id="${esc(r.id)}"`:""}><h4 dir="auto">${esc(r.a)}</h4><p dir="auto">${esc([day(r.d),r.q].filter(Boolean).join(", "))}</p>${r.img?.length?`<div class="gal">${r.img.map(([f,c])=>`<figure>${media(f,c||"")}${c?`<figcaption>${esc(c)}</figcaption>`:""}</figure>`).join("")}</div>`:""}${r.html?`<div class="rich">${r.html}</div>`:""}</article>`;
-const tile=(g,x)=>{const im=[...g.rounds.filter(r=>!r.no),...g.rounds].flatMap(r=>r.img||[])[0];return`<div class="sj"><button class="tl${im?"":" bare"}" data-p="${x}" aria-expanded="false">${im?`<span class="tp"${im[2]?` style="--at:${esc(im[2])}"`:""}>${media(im[0],"")}</span>`:""}<b dir="auto">${esc(g.now)}</b><small dir="auto">${esc(g.n)}</small></button><div class="rs" hidden>${g.rounds.map(round).join("")}</div></div>`};
-const home=document.querySelector(".report-back");M.classList.toggle("plain",plain);
-M.innerHTML=`<div class="top">${home?`<a class="back" href="${esc(home.getAttribute("href"))}" target="_blank" rel="noopener" aria-label="${esc(home.textContent.replace(/^\W+/,""))}">${ic(I.back,20)}</a>`:""}${N>1?`<div class="bars">${qs.map((q,n)=>`<button data-go="${n}" aria-label="${esc(q.q)}"><i></i></button>`).join("")}</div><small></small>`:""}${N&&past.length?`<button class="dl" data-past>Decided so far</button>`:""}</div>
-<div class="qs">${qs.map((q,n)=>`<section class="q" data-n="${n}"><h2 dir="auto">${esc(q.q)}</h2>${why(q)}${q.shots&&!(phone()&&q.phone!=null)?`<div class="shots">${q.shots.map((t,k)=>`<button data-s="${n},${k}">${esc(t)}</button>`).join("")}</div>`:""}${q.opts?`<div class="cg${q.many?" many":""}${seen(q)?"":" sm"}" role="group" aria-label="${esc(q.q)}" style="--w:${wide(q.opts.length)};--p:${q.opts.length>4?3:q.opts.length}">${cards(n)}</div>`:q.long?"":`<input class="fld" data-v dir="auto" type="${esc(q.input||"text")}" aria-label="${esc(q.q)}" placeholder="${esc(q.ph||"Type it here")}">`}${box(n)}</section>`).join("")}
-${N>1?`<section class="q" data-n="${N}"><h2>Anything else?</h2>${box(N)}</section>`:""}
-${past.length?`<section class="past"><div class="ph"><h3 dir="auto">${N?"Decided so far":esc(document.title)}</h3>${past.flatMap(g=>g.rounds).length>3?`<label class="find">${ic(I.find,16)}<input type="search" placeholder="Find" aria-label="Find a decision"></label>`:""}</div><div class="tiles">${past.map(tile).join("")}</div><p class="none" hidden>Nothing found</p></section>`:""}
-${ls(D.links).length?`<p class="rel">${ls(D.links).map(l=>`<a href="${esc(l.u)}" target="_blank" rel="noopener">${esc(l.n)}</a>`).join("")}</p>`:""}${made()}</div>
-${N?`<div class="end"><button class="all" data-all></button><button class="go"></button><button class="part" data-part></button></div>`:""}`;
-const Q=$$(".q"),verb=()=>live?"Send":"Copy results",ahead=()=>{const n=qs.findIndex((_,n)=>n>i&&!has(n));return n<0?N:n}; // the next question without an answer, or the end, where what is there can be sent
-function act(){ // what the one button does now: [label, icon, does, quiet]
-  if(sent)return[copied?"Copied. Close tab":"Sent. Close tab","ok",shut];const c=count();
-  if(c===N||i===N&&(c||has(N)))return[c===N||!c?verb():`${verb()} ${c} of ${N}`,"send",send];
-  if(N===1)return[qs[0].opts?"Pick one":"Type an answer"];if(i===N)return["Back to the questions","up",()=>to(0),true];const n=ahead();return has(i)?[n===N?"Next":"Next question","down",()=>to(n)]:["Skip this one","down",()=>to(n),true]}
-function paint(){ // every mark and label from the state
-  $$(".cd").forEach(c=>{const[n,k]=c.dataset.c.split(",").map(Number),on=st[n].sel.includes(k);c.classList.toggle("on",on);$(".nm",c).setAttribute("aria-pressed",on)});$$(".cg").forEach(c=>c.classList.toggle("picked",!!$(".on",c)));
-  $$(".shots button").forEach(b=>{const[n,k]=b.dataset.s.split(",").map(Number);b.classList.toggle("on",st[n].shot===k)});$$(".bars button").forEach((b,n)=>b.className=n===i?"now":has(n)?"was":"");$$(".q :is(textarea,.fld)").forEach(t=>t.readOnly=sent);$$(".add,.th button").forEach(b=>b.hidden=sent);if(N>1)$(".top small").textContent=`${count()} of ${N}`;
-  if(!N)return;const left=qs.filter((q,n)=>q.rec!=null&&!has(n)).length,a=$(".all"),p=$(".part"),g=$(".go"),[t,icon,does,quiet]=act();a.hidden=sent||N<2||!left;a.textContent=count()?"Recommended for the rest":"Take all recommended";
-  p.hidden=sent||!count()||does===send;p.textContent=`${verb()} ${count()} of ${N}`;g.innerHTML=(icon==="ok"?ic(I.ok,20):"")+t+(icon&&icon!=="ok"?ic(I[icon]):"");g.disabled=!does;g.classList.toggle("skip",!!quiet)}
-function to(n){i=Math.max(0,Math.min(Q.length-1,n));hold=true;paint();glide(Q[i]);if(!phone())$(".fld,[data-v]",Q[i])?.focus({preventScroll:true})}
-function set(n,k){if(sent)return;const s=st[n];s.said="";s.sel=s.sel.includes(k)?s.sel.filter(x=>x!==k):qs[n].many?[...s.sel,k].sort((a,b)=>a-b):[k];i=n;hold=true;paint();keep()}
-function open(x,on){$$(".sj").forEach((s,y)=>{const o=y===x&&on;s.classList.toggle("now",o);$(".rs",s).hidden=!o;$(".tl",s).setAttribute("aria-expanded",o)});if(on)glide($$(".tl")[x])}
-/* notes and pictures */
-async function files(n,list){if(sent)return;for(let f of list){if(!/^image\//.test(f.type))continue;if(/tiff|hei[cf]/.test(f.type)&&live){const r=await fetch("/__prism/png",{method:"POST",body:f}).catch(()=>null);if(r?.ok)f=await r.blob()}
-    const data=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(f)});st[n].pics.push({name:`note-${n+1}-${++nth}.${f.type.split("/")[1].replace("jpeg","jpg").replace("svg+xml","svg")}`,data})}thumbs(n);paint()}
-const thumbs=n=>{const ft=$(`.box[data-b="${n}"] .ft`);$$(".th",ft).forEach(x=>x.remove());if(st[n].pics.length)ft.parentElement.classList.add("big");ft.insertAdjacentHTML("afterbegin",st[n].pics.map((p,k)=>`<span class="th"><img src="${p.data}" alt="Picture ${k+1}"><button data-x="${n},${k}" aria-label="Remove picture ${k+1}">${ic(I.x,13)}</button></span>`).join(""))};
-const said=n=>[st[n].note,...st[n].pics.map(p=>live?`[image: ${p.name}]`:"[a picture, not copied]")].filter(Boolean).join(" ");
-/* send: to the server that waits (scripts/collect-answers.py), or to the clipboard when the page is a file */
-const text=()=>[`Answers from "${document.title}" (${decodeURIComponent(location.pathname)})`,...qs.map((q,n)=>`${n+1}. ${q.q}: ${got(n)?name(n):"no answer"}${said(n)?`. Note: ${said(n)}`:""}`),...(said(N)?[`General note: ${said(N)}`]:[])].join("\n");
-async function send(){const fail=t=>$(".go").textContent=t;
-  if(live){const body={text:text(),images:st.flatMap(s=>s.pics.map(p=>({name:p.name,data:p.data.split(",")[1]}))),round:R,answers:qs.map((q,n)=>({q:q.q,a:got(n)?name(n):"",keys:keys(n),note:said(n)})),note:said(N)};if(!await fetch("/__prism",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(r=>r.ok,()=>false)){live=false;return fail("Could not send. Click to copy")}}
-  else{try{await navigator.clipboard.writeText(text())}catch{return fail("Copy failed")}copied=true}
-  sent=true;paint()}
-function shut(){window.close();setTimeout(()=>$(".go").textContent=/Mac|iP/.test(navigator.platform)?"Press \u2318W to close":"Press Ctrl+W to close",300)} // a browser closes only a tab that a page or the terminal opened
-const zoom=el=>{const b=document.createElement("dialog"),c=el.cloneNode();c.muted=true;b.append(c);b.onclick=()=>b.close();b.onclose=()=>b.remove();document.body.append(b);b.showModal()};
-document.addEventListener("click",e=>{const g=e.target.closest(".gal :is(img,video)");if(g)return zoom(g);const t=e.target.closest("a,button:not(.nm),.box,.cd");if(!t||t.matches("a"))return;const d=t.dataset;
-  if("ex"in d)zoom(t.previousElementSibling);else if(d.c){if(e.detail)document.activeElement?.blur();set(...d.c.split(",").map(Number))}else if(t.matches(".go"))act()[2]?.();else if("part"in d)send();else if(d.go)to(+d.go);else if(d.p)open(+d.p,$(".rs",t.parentElement).hidden);else if("past"in d)glide($(".past"));
-  else if("all"in d){qs.forEach((q,n)=>{if(q.rec!=null&&!has(n))st[n].sel=recs(q)});paint();keep();const n=qs.findIndex((_,n)=>!has(n));if(n>=0)to(n)}else if(d.s){const[n,k]=d.s.split(",").map(Number);st[n].shot=k;$(".cg",Q[n]).innerHTML=cards(n);paint();fit()}
-  else if(d.x){const[n,k]=d.x.split(",").map(Number);st[n].pics.splice(k,1);thumbs(n);paint()}else if(t.matches(".box")&&e.target===t)$("textarea",t).focus()});
-M.addEventListener("change",e=>{const t=e.target;if(t.type==="file"){files(+t.closest(".box").dataset.b,[...t.files]);t.value=""}});
-M.addEventListener("input",e=>{const t=e.target,b=t.closest(".box");
-  if(t.closest(".find")){const w=t.value.trim().toLowerCase(),hit=el=>el.textContent.toLowerCase().includes(w);let any=false;$$(".sj").forEach(s=>{const head=hit($(".tl",s)),as=$$("article",s);as.forEach(a=>a.hidden=!head&&!hit(a));const ok=head||as.some(hit);$(".tl",s).hidden=!ok;$(".rs",s).hidden=!ok||(w&&!head?false:!s.classList.contains("now"));any||=ok});$(".none").hidden=any;return}
-  if(t.matches("[data-v]")){const n=+t.closest(".q").dataset.n;st[n].val=t.value.trim();st[n].said=""}else if(b)st[+b.dataset.b].note=t.value.trim();paint();keep()});
-M.addEventListener("focusin",e=>{const q=e.target.closest(".q");e.target.closest(".box")?.classList.add("big");if(q&&+q.dataset.n!==i){i=+q.dataset.n;hold=true;paint()}});
-M.addEventListener("load",e=>{if(e.target.matches?.(".im img")&&e.target.naturalHeight>e.target.naturalWidth*1.1)e.target.closest(".cg").classList.add("port")},true);
-addEventListener("paste",e=>{const f=[...e.clipboardData.files].filter(f=>/^image\//.test(f.type));if(!f.length||sent||!N)return;e.preventDefault();files(+(document.activeElement.closest?.(".box")?.dataset.b??i),f)}); // no need to click the note first
-M.addEventListener("dragover",e=>{const b=e.target.closest(".box");if(b){e.preventDefault();b.classList.add("drop")}});M.addEventListener("dragleave",e=>e.target.closest(".box")?.classList.remove("drop"));M.addEventListener("drop",e=>{const b=e.target.closest(".box");if(b){e.preventDefault();b.classList.remove("drop");files(+b.dataset.b,[...e.dataTransfer.files])}});
-addEventListener("keydown",e=>{const t=e.target;if(document.querySelector("dialog")||!N)return;if(/^(Arrow|Page|Home|End)/.test(e.key))hold=false;if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)){e.preventDefault();return sent?shut():count()&&send()}
-  if(e.key==="Enter"&&(t.matches(".nm[aria-pressed=true]")||!t.matches("button,a,textarea,[type=search]"))){e.preventDefault();return act()[2]?.()}if(t.matches("textarea,input")||!qs[i]?.opts||e.metaKey||e.ctrlKey||e.altKey||e.key.length!==1)return;const k=L.toLowerCase().indexOf(e.key.toLowerCase());if(k>=0&&k<qs[i].opts.length)set(i,k)});
-for(const n of["wheel","touchmove"])addEventListener(n,()=>hold=false,{passive:true});
-addEventListener("scroll",()=>{if(hold||!N)return;const n=Math.max(0,Q.findLastIndex(s=>s.getBoundingClientRect().top<innerHeight*.45));if(n!==i){i=n;paint()}},{passive:true});addEventListener("resize",fit);
-/* Hover help: [data-tip] opens on hover, keyboard focus or tap, wherever it is on the page. */
-{const box=document.createElement("div");box.className="tip";box.hidden=true;box.setAttribute("role","tooltip");document.body.append(box);
-const ready=()=>document.querySelectorAll("[data-tip]:not([tabindex]):not(a,button,input)").forEach(e=>e.setAttribute("tabindex","0"));ready();new MutationObserver(ready).observe(document.body,{childList:true,subtree:true});
-const tip=e=>{const t=e.target.closest?.("[data-tip]");box.hidden=!t;if(!t)return;box.replaceChildren(...t.dataset.tip.split("\n").map(l=>{const d=document.createElement("div"),m=l.match(/^(\w[\w ]{0,15}): *(.*)$/);if(m){const b=document.createElement("b");b.textContent=m[1]+": ";d.append(b,m[2])}else d.textContent=l;return d}));
-  const r=t.getBoundingClientRect(),b=box.getBoundingClientRect();box.style.left=Math.max(8,Math.min(r.left+r.width/2-b.width/2,innerWidth-b.width-8))+"px";box.style.top=(r.top-b.height-8>8?r.top-b.height-8:Math.min(r.bottom+8,innerHeight-b.height-8))+"px"};
-for(const n of["pointerover","focusin","click"])document.addEventListener(n,tip);addEventListener("scroll",()=>box.hidden=true,{passive:true,capture:true});addEventListener("keydown",e=>{if(e.key==="Escape")box.hidden=true})}
-/* what was typed survives a reload; what was sent comes back from the file (script#prism-picks) */
-const KEY=`prism:${location.pathname}:${R}`,keep=()=>{if(!sent)try{localStorage.setItem(KEY,JSON.stringify(st.map(({pics,...s})=>s)))}catch{}};
-try{JSON.parse(localStorage.getItem(KEY)||"[]").forEach((s,n)=>{if(st[n]&&Array.isArray(s.sel)&&s.sel.every(k=>qs[n]?.opts?.[k]))Object.assign(st[n],s)})}catch{}
-const P=JSON.parse(document.getElementById("prism-picks")?.textContent||"{}")[R];
-if(P){P.answers.forEach(a=>{const n=qs.findIndex(q=>q.q===a.q);if(n<0)return;const s=st[n];s.note=a.note||"";if(!a.a)return;const ks=(a.keys||[]).map(k=>L.indexOf(k));if(!qs[n].opts)s.val=a.a;else if(ks.length)s.sel=ks;else s.said=a.a});st[N].note=P.note||"";sent=N>0&&count()===N}
-$$("[data-v]").forEach(t=>t.value=st[+t.closest(".q").dataset.n].val);$$(".box textarea:not([data-v])").forEach(t=>{t.value=st[+t.closest(".box").dataset.b].note;t.closest(".box").classList.toggle("big",!!t.value)});paint();fit();document.fonts?.ready.then(fit);if(!N&&past.length===1)open(0,true),scrollTo(0,0);
-const jump=()=>{const t=document.getElementById(decodeURIComponent(location.hash.slice(1))),x=$$(".sj").indexOf(t?.closest(".sj"));if(x>=0){open(x,true);setTimeout(()=>glide(t))}};jump();addEventListener("hashchange",jump); // page.html#round-3 opens that decided round
-if(location.protocol!=="file:"){fetch("/__prism").then(r=>{live=r.status===204;paint()},()=>{});let stamp;setInterval(()=>fetch("/__prism/stamp",{cache:"no-store"}).then(r=>r.ok?r.text():null,()=>null).then(s=>{if(!s)return;if(stamp&&s!==stamp)location.reload();stamp=s}),1000)} // a new round lands in the same tab
+/* Tables: every <table> (and .mx matrix) gets a horizontal scroller for narrow screens; every <table> gets click-to-sort headers.
+   Add data-filter to a <table> for a filter box, a Clear button and a row count; mark filterable columns with <th data-facet>.
+   Sort key: a cell's data-sort, else its text ($, %, commas and currency signs read as numbers). <table data-plain> opts out of sorting. */
+document.querySelectorAll("table, .mx").forEach((el) => {
+  if (el.parentElement.classList.contains("tscroll")) return;
+  const cols = el.tagName === "TABLE" ? (el.rows[0]?.cells.length || 0) : 0;
+  if (cols >= 4) el.style.minWidth = `${cols * 120}px`; // wide tables scroll inside their panel on phones instead of crushing every cell
+  const w = document.createElement("div");
+  w.className = "tscroll";
+  el.before(w);
+  w.append(el);
+});
+document.querySelectorAll("table:not([data-plain])").forEach((t) => {
+  const head = [...t.rows].find((r) => r.querySelector("th"));
+  if (!head) return;
+  const body = [...t.rows].filter((r) => r !== head);
+  if (body.length < 2) return;
+  const key = (r, i) => (r.cells[i] ? (r.cells[i].dataset.sort ?? r.cells[i].textContent.trim()) : "");
+  const txt = (r, i) => (r.cells[i] ? r.cells[i].textContent.trim() : "");
+  const num = (s) => (/^[-+]?[$₪€£]?\s?[\d.,]+\s?[%kKmMbB]?$/.test(s) ? parseFloat(s.replace(/[^\d.-]/g, "")) : NaN);
+  [...head.cells].forEach((th, i) => {
+    th.classList.add("dt-sort");
+    th.tabIndex = 0;
+    th.setAttribute("aria-sort", "none");
+    const sort = () => {
+      const dir = th.getAttribute("aria-sort") === "ascending" ? "descending" : "ascending";
+      for (const h of head.cells) h.setAttribute("aria-sort", "none");
+      th.setAttribute("aria-sort", dir);
+      const numeric = body.every((r) => !key(r, i) || !Number.isNaN(num(key(r, i))));
+      body.sort((a, b) => {
+        const x = key(a, i), y = key(b, i);
+        const c = numeric ? (num(x) || 0) - (num(y) || 0) : x.localeCompare(y, undefined, { numeric: true });
+        return dir === "ascending" ? c : -c;
+      });
+      for (const r of body) r.parentNode.append(r);
+    };
+    th.addEventListener("click", sort);
+    th.addEventListener("keydown", (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), sort()));
+  });
+  if (!t.hasAttribute("data-filter")) return;
+  const bar = Object.assign(document.createElement("div"), { className: "dt-bar" });
+  const q = Object.assign(document.createElement("input"), { type: "search", placeholder: "Filter rows" });
+  q.setAttribute("aria-label", "Filter rows");
+  const clear = Object.assign(document.createElement("button"), { type: "button", textContent: "Clear", hidden: true });
+  const count = Object.assign(document.createElement("span"), { className: "dt-count" });
+  const selects = [];
+  bar.append(q);
+  [...head.cells].forEach((th, i) => {
+    if (!th.hasAttribute("data-facet")) return;
+    const name = th.textContent.trim();
+    const vals = [...new Set(body.map((r) => txt(r, i)).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    const s = document.createElement("select");
+    s.setAttribute("aria-label", name);
+    s.dataset.col = i;
+    s.append(new Option(`${name}: all`, ""), ...vals.map((v) => new Option(`${name}: ${v}`, v)));
+    selects.push(s);
+    bar.append(s);
+  });
+  const apply = () => {
+    const term = q.value.trim().toLowerCase();
+    let shown = 0;
+    for (const r of body) {
+      r.hidden = !((!term || r.textContent.toLowerCase().includes(term)) && selects.every((s) => !s.value || txt(r, +s.dataset.col) === s.value));
+      shown += !r.hidden;
+    }
+    clear.hidden = !term && selects.every((s) => !s.value);
+    count.textContent = shown === body.length ? `${body.length} rows` : `${shown} of ${body.length}`;
+  };
+  clear.addEventListener("click", () => { q.value = ""; for (const s of selects) s.value = ""; apply(); });
+  q.addEventListener("input", apply);
+  for (const s of selects) s.addEventListener("change", apply);
+  bar.append(clear, count);
+  (t.closest(".tscroll") || t).before(bar);
+  apply();
+});
+/* Links that leave the page open in a new tab, so the report stays open behind them. In-page jumps (#...) stay put. */
+for (const a of document.querySelectorAll('a[href]:not([href^="#"])')) { a.target = "_blank"; a.rel = "noopener"; }
+/* In-page jumps (#...) scroll without adding a history entry: a tab with one entry is one a page may close (Close tab on decision pages). */
+document.addEventListener("click", (e) => {
+  const a = e.target.closest('a[href^="#"]');
+  if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const t = document.getElementById(decodeURIComponent(a.hash.slice(1)));
+  if (!t) return;
+  e.preventDefault();
+  t.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  if (!t.hasAttribute("tabindex")) t.setAttribute("tabindex", "-1");
+  t.focus({ preventScroll: true });
+  history.replaceState(null, "", a.hash);
+  dispatchEvent(new HashChangeEvent("hashchange"));
+});
+/* Hover help: every [data-tip] gets a box on hover (mouse), keyboard focus, or tap (tap again or tap elsewhere to close). SVG nodes become focusable. */
+(() => {
+  const els = [...document.querySelectorAll("[data-tip]")];
+  if (!els.length) return;
+  const box = Object.assign(document.createElement("div"), { className: "tip", id: "tip", hidden: true });
+  box.setAttribute("role", "tooltip");
+  document.body.append(box);
+  let cur = null;
+  const show = (el) => {
+    cur = el;
+    box.replaceChildren(...el.dataset.tip.split("\n").map((line) => {
+      const d = document.createElement("div"), m = line.match(/^(\w[\w ]{0,15}):\s*(.*)$/);
+      if (m) d.append(Object.assign(document.createElement("b"), { textContent: `${m[1]}: ` }), m[2]); else d.textContent = line;
+      return d;
+    }));
+    box.hidden = false;
+    const r = el.getBoundingClientRect(), b = box.getBoundingClientRect();
+    box.style.left = `${Math.min(Math.max(8, r.left + r.width / 2 - b.width / 2), innerWidth - b.width - 8)}px`;
+    box.style.top = `${r.top - b.height - 8 > 8 ? r.top - b.height - 8 : r.bottom + 8}px`;
+  };
+  const hide = () => { cur = null; box.hidden = true; };
+  for (const el of els) {
+    if (!el.matches("a,button,input,select,textarea,[tabindex]")) el.setAttribute("tabindex", "0");
+    el.setAttribute("aria-describedby", "tip");
+    let pt = "mouse", was = false;
+    el.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && show(el));
+    el.addEventListener("pointerleave", (e) => e.pointerType === "mouse" && hide());
+    el.addEventListener("pointerdown", (e) => { pt = e.pointerType; was = cur === el; });
+    el.addEventListener("click", () => { if (pt !== "mouse") (was ? hide() : show(el)); });
+    el.addEventListener("focus", () => show(el));
+    el.addEventListener("blur", hide);
+  }
+  addEventListener("scroll", () => cur && show(cur), { passive: true });
+  document.addEventListener("keydown", (e) => e.key === "Escape" && hide());
+})();
+/* Nav: mark the section in view. */
+(() => {
+  const links = [...document.querySelectorAll("nav.toc a")];
+  if (!links.length || !("IntersectionObserver" in window)) return;
+  const io = new IntersectionObserver((es) => {
+    for (const e of es) if (e.isIntersecting) for (const a of links) a.classList.toggle("on", a.hash === `#${e.target.id}`);
+  }, { rootMargin: "-35% 0px -60% 0px" });
+  for (const s of document.querySelectorAll("section[id]")) io.observe(s);
+})();
+/* Rounds (see nav.rounds in the CSS): show the round that holds the URL's #id, else the first (newest). Tab links and any in-page
+   jump into another round switch to it, so page.html#round-2 or #round-2-compare opens straight on that round. */
+(() => {
+  const rounds = [...document.querySelectorAll(".round[id]")];
+  if (!rounds.length) return;
+  const show = () => {
+    const t = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    const th = t?.closest(".round") || rounds[0];
+    const moved = th.hidden;
+    for (const x of rounds) x.hidden = x !== th;
+    for (const a of document.querySelectorAll("nav.rounds a")) a.classList.toggle("on", a.hash === `#${th.id}`);
+    if (moved && t) t.scrollIntoView();
+  };
+  show();
+  addEventListener("hashchange", show);
+})();
+/* Served by scripts/collect-answers.py, the page reloads itself when its file changes or the server restarts, so a topic
+   stays in one browser tab: each new round shows up in place, as the first round tab. */
+if (location.protocol.startsWith("http")) (() => {
+  let seen;
+  const tick = () => fetch("/__prism/stamp", { cache: "no-store" }).then((r) => (r.ok ? r.text() : null), () => null).then((s) => {
+    if (s && seen && s !== seen) {
+      history.scrollRestoration = "manual";
+      history.replaceState(null, "", location.pathname); // the new round is the first tab, at the top
+      return location.reload();
+    }
+    seen = s || seen;
+    setTimeout(tick, 1000);
+  });
+  tick();
+})();
+/* The last line of the page: when it was made, by which model at which effort, from the metas in the head. */
+(() => {
+  const m = (n) => document.querySelector(`meta[name="report-${n}"]`)?.content.trim() || "";
+  const t = [m("date"), m("model"), m("effort")].filter((x) => x && !/^(YYYY|Model name$|effort$)/.test(x)).join(" \u00b7 ");
+  const at = document.querySelector(".round[id]") || document.querySelector(".wrap");
+  if (t && at) at.append(Object.assign(document.createElement("p"), { className: "made", textContent: t }));
+})();
+</script>
+<script>
+/* Answers already sent: collect-answers.py writes them into script#prism-picks, per round. Those questions show as decided: the answer large
+   under the question, the picked cards ticked, nothing to press. Questions an older round left open close too, so nothing old looks like it waits. */
+(() => {
+  for (const c of document.querySelectorAll(".opt .chip")) if (/^recommended$/i.test(c.textContent.trim())) { c.classList.add("rec"); c.closest(".opt").classList.add("rec"); }
+  let sent = {};
+  try { sent = JSON.parse(document.getElementById("prism-picks")?.textContent || "{}"); } catch {}
+  const add = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text });
+  const rounds = [...document.querySelectorAll(".round[id]")];
+  for (const root of rounds.length ? rounds : [document]) {
+    const r = sent[root.id || "page"] || (root.id === "round-1" && sent.page) || {}; // a lone page is "page" until round 2 wraps it
+    const got = new Map((r.answers || []).map((a) => [a.q, a])), gs = [...root.querySelectorAll(".opts[data-q]")];
+    for (const g of gs) {
+      const a = got.get(g.dataset.q), sec = g.closest("section");
+      if (!a && (!rounds.length || root === rounds[0])) continue; // still open
+      const first = sec?.querySelector(".opts") === g && sec.querySelector(".dh");
+      g.removeAttribute("data-q");
+      for (const o of g.querySelectorAll(".opt")) {
+        const row = o.closest(".row[data-row]");
+        o.classList.toggle("on", !!a?.keys?.includes(row ? `${row.dataset.row}: ${o.dataset.key}` : o.dataset.key));
+        o.querySelector(".pick")?.remove();
+      }
+      for (const row of g.querySelectorAll(".row[data-row]")) { // the open question's script lays rows out; a closed one gets the same two columns
+        const h = add("div", "row-h", ""), t = add("div", "row-t", "");
+        h.append(add("b", "", row.dataset.row));
+        t.append(...row.children);
+        row.append(h, t);
+      }
+      const said = a?.a?.replace(/(^|, )[A-Z]\. /g, "$1"), chip = add("span", said ? "chip good" : "chip", said || (a?.note ? "Answered in a note" : "No answer"));
+      const dh = first || add("div", "dh", "");
+      dh.append(chip);
+      if (!first) g.before(dh);
+      if (a?.note) g.after(add("p", "note", a.note));
+    }
+    if (gs.length && !root.querySelector(".opts[data-q]")) root.querySelectorAll("header .lede").forEach((p) => p.remove()); // it introduced the questions; the answers speak now
+  }
+})();
+</script>
+<script>
+/* Rounds as a list (see .side in the CSS), from nav.rounds: <a href="#round-3">Shoulder mark</a>, two to four words on what the round is
+   about (a plain "Round 3" shows the round's own h1). Picture: the tab's data-img, else the picked option's, else the round's first.
+   Line under the name: what was decided there, read from the chips beside its questions. */
+(() => {
+  const tabs = [...document.querySelectorAll("nav.rounds > a")];
+  if (!tabs.length) return;
+  const side = Object.assign(document.createElement("nav"), { className: "side", id: "rounds" });
+  side.popover = "auto";
+  side.setAttribute("aria-label", "Rounds");
+  side.innerHTML = "<p>Rounds, newest first</p><ol></ol>";
+  const text = (el) => el?.textContent.trim().replace(/\s+/g, " ") || "";
+  const now = Object.assign(document.createElement("button"), { className: "now", type: "button" });
+  now.innerHTML = '<span></span><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>';
+  now.popoverTargetElement = side;
+  const items = tabs.map((a) => {
+    const r = document.getElementById(a.hash.slice(1)), n = a.hash.match(/\d+$/)?.[0] || "", own = text(a);
+    const said = r.querySelector(".opts[data-q]") ? [] : [...r.querySelectorAll(".dh .chip.good")].map(text).map((t) => t.replace(/^decided:?\s*/i, "").replace(/^[A-Z], (?![A-Z]\b)/, "")).filter(Boolean).map((t) => t[0].toUpperCase() + t.slice(1));
+    const li = document.createElement("li");
+    li.innerHTML = '<a class="rd"><span class="th" aria-hidden="true"></span><span><b></b><small></small></span></a>';
+    const [th, name] = [li.querySelector(".th"), /^round \d+$/i.test(own) ? text(r.querySelector("h1")) : own];
+    li.querySelector("b").textContent = name;
+    li.querySelector("small").textContent = said.length ? said.join(", ") : r.querySelector(".opts[data-q]") ? "Waiting for you" : text(r.querySelector(".dh .chip")) || text(r.querySelector(".lede")); // no verdict: what the round says
+    li.querySelector("small").classList.toggle("yes", said.length > 0 || !!r.querySelector(".opts[data-q]"));
+    Object.assign(li.firstChild, { href: a.hash, title: [`Round ${n}: ${name}`, ...said].join("\n") });
+    const pic = r.querySelector(".opt.on :is(img,video,.preview svg)") || r.querySelector(".opt :is(img,video)") || r.querySelector("img,video") || r.querySelector(".preview svg");
+    const src = a.dataset.img || (pic?.tagName === "VIDEO" ? pic.poster : pic?.getAttribute("src"));
+    if (src) th.append(Object.assign(new Image(), { src, alt: "", loading: "lazy" }));
+    else if (pic?.tagName.toLowerCase() === "svg" && !pic.querySelector("[id]")) th.append(pic.cloneNode(true));
+    else th.textContent = n;
+    side.lastChild.append(li);
+    return li;
+  });
+  document.body.prepend(side);
+  tabs[0].parentElement.prepend(now);
+  const mark = () => tabs.forEach((a, i) => {
+    const on = a.classList.contains("on");
+    items[i].classList.toggle("on", on);
+    if (!on) return items[i].firstChild.removeAttribute("aria-current");
+    items[i].firstChild.setAttribute("aria-current", "page");
+    now.firstChild.textContent = text(items[i].querySelector("b"));
+    const box = side.getBoundingClientRect(), at = items[i].getBoundingClientRect(); // keep the open round in sight, without moving the page
+    if (at.top < box.top || at.bottom > box.bottom) side.scrollTop += at.top - box.top - 80;
+  });
+  mark();
+  new MutationObserver(mark).observe(tabs[0].parentElement, { subtree: true, attributes: true, attributeFilter: ["class"] });
+  side.addEventListener("click", (e) => { if (e.target.closest(".rd") && side.matches(":popover-open")) side.hidePopover(); });
+})();
+</script>
+<script>
+/* Previews fit their card like a thumbnail: a live-HTML mock with its design width (data-w="460") is drawn at that width, then scaled
+   down (CSS zoom) to the card's width instead of being clipped. Images already scale. */
+(() => {
+  const ms = document.querySelectorAll(".preview > [data-w]");
+  const fit = (m) => {
+    const p = m.parentElement, cs = getComputedStyle(p);
+    const room = p.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    m.style.width = `${m.dataset.w}px`;
+    m.style.zoom = String(Math.min(1, room / m.dataset.w));
+  };
+  const ro = new ResizeObserver(() => ms.forEach(fit));
+  ms.forEach((m) => ro.observe(m.parentElement));
+})();
+/* Full size (see .zoom in the CSS): the button opens the image's link target when it has one, else the image itself. data-nozoom opts out. */
+(() => {
+  const imgs = [...document.querySelectorAll(".opt img, .preview img")].filter((i) => !i.closest("[data-nozoom]"));
+  if (!imgs.length) return;
+  const box = Object.assign(document.createElement("dialog"), { className: "zoom-box" });
+  box.innerHTML = '<img alt="">';
+  box.addEventListener("click", () => box.close());
+  document.body.append(box);
+  for (const img of imgs) {
+    const at = img.closest("a") || img, wrap = Object.assign(document.createElement("span"), { className: "zoomable" });
+    const b = Object.assign(document.createElement("button"), { className: "zoom", type: "button" });
+    b.setAttribute("aria-label", `Full size: ${img.alt || "image"}`);
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
+    b.addEventListener("click", () => {
+      Object.assign(box.firstChild, { src: img.closest("a")?.href || img.currentSrc || img.src, alt: img.alt });
+      box.showModal();
+    });
+    at.before(wrap);
+    wrap.append(at, b);
+  }
+})();
+/* Answers: every .opts[data-q] is one question (add data-multi to allow several picks); its .opt[data-key][data-name] cards have Pick buttons.
+   data-rows instead: .row[data-row] groups of small .opt tiles, one pick per row (approve a set item by item), plus a Redo tile and a note per row.
+   Each question gets a note box (multi-select ones also a Select all bar), and the last one is followed by a general note, "Anything else?".
+   A docked step list (the wizard) tracks them, and focus dims every question but the one on screen. The Copy results button in the sticky nav copies every answer as one block to paste back in the chat.
+   Served by scripts/collect-answers.py (it answers GET /__prism), it becomes Send results: one click posts the answers to the waiting
+   agent, nothing to paste; the tab stays and reloads itself when the next round lands. Answers are remembered per page. */
+(() => {
+  const qs = [...document.querySelectorAll(".opts[data-q]")];
+  document.querySelectorAll(".copy-all").forEach((b) => b.remove()); // the script makes the button
+  if (!qs.length) return;
+  const btn = Object.assign(document.createElement("button"), { className: "copy-all", type: "button" });
+  const words = (g) => !g.querySelector(".opt"); // a question without cards: its note is the answer
+  const round = document.querySelector(".round[id]")?.id; // per round: a new round starts blank
+  const store = `answers:${location.pathname}${round ? `#${round}` : ""}`;
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(store)) || {}; } catch {}
+  const title = (document.querySelector("h1")?.textContent || document.title).trim();
+  const picks = (g) => [...g.querySelectorAll(".opt.on")];
+  const notes = new Map(), bars = new Map(), rnotes = new Map(); // question -> its note box / its bar; row -> its note box
+  const note = (g) => notes.get(g).value.trim();
+  const flat = (t) => t.replace(/\s*\n\s*/g, " / "); // one line per answer in the results
+  const rowsOf = (g) => [...g.querySelectorAll(".row[data-row]")];
+  const rowOf = (o) => o.closest(".row[data-row]");
+  const id = (o) => (rowOf(o) ? `${rowOf(o).dataset.row}: ${o.dataset.key}` : o.dataset.key); // saved pick
+  const done = (g) => (rowsOf(g).length ? rowsOf(g).every((r) => r.querySelector(".opt.on")) : picks(g).length > 0 || !!said(notes.get(g))); // words are an answer too
+  const answered = () => qs.filter(done).length;
+  let live = false;
+  const verb = () => (live ? "Send results" : "Copy results");
+  const label = () => {
+    const icon = live ? plane : "", all = answered() === qs.length;
+    btn.innerHTML = `${verb()}${qs.length > 1 && !all ? ` · ${answered()}/${qs.length}` : ""}${icon}`;
+    fin.innerHTML = verb() + icon + kbd;
+    for (const e of document.querySelectorAll(".verb")) e.textContent = verb(); // .verb: the button's name in the One thing
+    btn.classList.toggle("ready", all);
+    qs.forEach((g, i) => nexts[i]?.classList.toggle("ready", done(g)));
+    fin.classList.toggle("ready", all);
+    copier.hidden = !live;
+    document.body.classList.toggle("live", live);
+    for (const [g, bar] of bars) {
+      const rs = rowsOf(g), n = rs.length ? rs.filter((r) => r.querySelector(".opt.on")).length : picks(g).length;
+      const all = rs.length || choices(g).length;
+      bar.firstChild.textContent = `${n} of ${all} picked`;
+      bar.lastChild.textContent = rs.length ? (fill(g) ? (n ? "Recommended for the rest" : "Pick all recommended") : "Clear all") : n === all ? "Deselect all" : "Select all";
+      bar.lastChild.hidden = rs.length > 0 && !n && !fill(g);
+    }
+    for (const [r, t] of rnotes) { // a row's note shows once the row has a pick, so any pick can carry a note; Redo asks what to change
+      const o = r.querySelector(".opt.on");
+      if (o || t.value.trim() || pics.get(t)?.length || document.activeElement === t) { if (t.hidden) { t.hidden = false; grow(t); } } else t.hidden = true;
+      r.querySelector(".row-add").hidden = !t.hidden;
+      t.placeholder = o?.classList.contains("redo") ? `What should change in ${r.dataset.row}?` : `Add a note on ${r.dataset.row} (optional)`;
+    }
+    steps.forEach((li, i) => {
+      li.classList.toggle("done", done(qs[i]));
+      li.querySelector(".wa").textContent = named(qs[i]);
+    });
+    gstep.classList.toggle("done", !!said(general));
+    gstep.querySelector(".wa").textContent = general.value.trim();
+    wiz.querySelector(".wn").textContent = `${answered()}/${qs.length}`;
+    track(); // picking shows the wizard
+  };
+  const save = () => {
+    label();
+    const all = Object.fromEntries(qs.map((g) => [g.dataset.q, {
+      picks: picks(g).map(id), note: note(g),
+      rows: Object.fromEntries(rowsOf(g).map((r) => [r.dataset.row, rnotes.get(r).value.trim()])),
+    }]));
+    try { localStorage.setItem(store, JSON.stringify({ ...all, __page: { note: general.value.trim() } })); } catch {}
+  };
+  const mark = (o, on) => {
+    const b = o.querySelector(".pick");
+    o.classList.toggle("on", on);
+    b.textContent = on ? "Picked" : b.dataset.label;
+    b.setAttribute("aria-pressed", on);
+  };
+  const choices = (g) => [...g.querySelectorAll(".opt[data-key]")].filter((o) => o.querySelector(".pick"));
+  const fill = (g) => rowsOf(g).some((r) => !r.querySelector(".opt.on") && r.querySelector(".opt.rec")); // rows Pick all recommended can fill
+  const grow = (t) => { t.style.height = "auto"; t.style.height = `${t.scrollHeight + 2}px`; };
+  const pics = new Map(); // note box -> its pasted images [{ name, file, url }]; not kept across reloads (too big for localStorage)
+  let picN = 0;
+  const web = /^image\/(png|jpeg|gif|webp|avif|bmp)$/; // what every browser draws
+  const toPng = async (f) => { // a TIFF or HEIC (clipboard managers, Preview) is redrawn as PNG where the browser can decode it (Safari)
+    if (web.test(f.type)) return f;
+    try {
+      const bmp = await createImageBitmap(f), c = Object.assign(document.createElement("canvas"), { width: bmp.width, height: bmp.height });
+      c.getContext("2d").drawImage(bmp, 0, 0);
+      return await new Promise((ok) => c.toBlob((b) => ok(b ? new File([b], "paste.png", { type: "image/png" }) : f), "image/png"));
+    } catch { // Chrome cannot read TIFF: the answer server converts it; opened as a file, it shows as a format tile
+      const r = live && (await fetch("/__prism/png", { method: "POST", body: f }).catch(() => null));
+      return r?.ok ? new File([await r.blob()], "paste.png", { type: "image/png" }) : f;
+    }
+  };
+  const addPics = async (t, files) => {
+    const imgs = await Promise.all([...files].filter((f) => f.type.startsWith("image/")).map(toPng));
+    if (!imgs.length) return;
+    if (!pics.has(t)) { pics.set(t, []); t.after(Object.assign(document.createElement("div"), { className: "pics" })); }
+    const list = pics.get(t), strip = t.nextElementSibling;
+    for (const file of imgs) {
+      const ext = (file.type.split("/")[1] || "png").replace("jpeg", "jpg").replace(/\+.*/, "");
+      const p = { name: `paste-${++picN}.${ext}`, file, url: URL.createObjectURL(file) };
+      const el = Object.assign(document.createElement("span"), { className: "pic" });
+      el.innerHTML = '<img alt=""><button type="button" aria-label="Remove image">\u00d7</button>';
+      if (web.test(file.type)) Object.assign(el.firstChild, { src: p.url, alt: p.name });
+      else { el.classList.add("raw"); el.firstChild.replaceWith(Object.assign(document.createElement("b"), { textContent: ext.toUpperCase() })); } // no preview here, still sent
+      el.lastChild.addEventListener("click", () => { list.splice(list.indexOf(p), 1); el.remove(); URL.revokeObjectURL(p.url); label(); });
+      list.push(p);
+      strip.append(el);
+    }
+    label();
+  };
+  const said = (t) => [flat(t.value.trim()), ...(pics.get(t) || []).map((p) => (live ? `[image: ${p.name}]` : "[image left out: only Send results carries images]"))].filter(Boolean).join(" ");
+  const noteBox = (value, name, placeholder) => {
+    const t = Object.assign(document.createElement("textarea"), { className: "qnote", rows: 1, placeholder, value: value || "" });
+    t.setAttribute("aria-label", name);
+    t.addEventListener("input", () => { grow(t); save(); });
+    t.addEventListener("paste", (e) => addPics(t, e.clipboardData.files)); // screenshots, copied images; text pastes as usual
+    t.addEventListener("dragover", (e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); t.classList.add("drop"); } });
+    t.addEventListener("dragleave", () => t.classList.remove("drop"));
+    t.addEventListener("drop", (e) => { t.classList.remove("drop"); if (e.dataTransfer.files.length) { e.preventDefault(); addPics(t, e.dataTransfer.files); } });
+    requestAnimationFrame(() => grow(t));
+    return t;
+  };
+  for (const g of qs) {
+    const s = saved[g.dataset.q] || {};
+    const box = noteBox(s.note, words(g) ? g.dataset.q : `Note on: ${g.dataset.q}`, words(g) ? "Write your answer, or paste a picture" : "Add a note, or paste a picture");
+    notes.set(g, box);
+    g.after(box);
+    for (const r of rowsOf(g)) { // row picks: name and Add note on the left, the tiles plus a Redo tile, the row's note under them
+      const tiles = Object.assign(document.createElement("div"), { className: "row-t" });
+      tiles.append(...r.querySelectorAll(":scope > .opt"));
+      tiles.insertAdjacentHTML("beforeend", '<article class="opt redo" data-key="Redo"><div class="redo-i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg></div><div class="opt-h"><b>Redo</b></div><p>Fix it in a note</p><button class="pick" type="button">Pick</button></article>');
+      const h = Object.assign(document.createElement("div"), { className: "row-h" });
+      h.innerHTML = '<b></b><button class="row-add" type="button">Add note</button>';
+      h.firstChild.textContent = r.dataset.row;
+      const t = noteBox((s.rows || {})[r.dataset.row], `Note on: ${r.dataset.row}`, `What should change in ${r.dataset.row}?`);
+      t.hidden = !t.value;
+      h.lastChild.hidden = !t.hidden;
+      h.lastChild.addEventListener("click", () => { t.hidden = false; h.lastChild.hidden = true; grow(t); t.focus(); });
+      r.append(h, tiles, t);
+      rnotes.set(r, t);
+    }
+    for (const o of choices(g)) {
+      const b = o.querySelector(".pick");
+      b.dataset.label = b.textContent;
+      mark(o, (s.picks || []).includes(id(o)));
+      b.addEventListener("click", () => {
+        const on = !o.classList.contains("on"), r = rowOf(o);
+        if (!g.hasAttribute("data-multi")) for (const x of picks(r || g)) mark(x, false);
+        mark(o, on);
+        if (on && r && o.classList.contains("redo")) { const t = rnotes.get(r); if (t.hidden) r.querySelector(".row-add").click(); else t.focus(); } // Redo opens its note
+        save();
+        motion();
+      });
+      o.addEventListener("click", (e) => { if (!e.target.closest("a, button, textarea")) b.click(); }); // the whole card picks
+    }
+    if (g.hasAttribute("data-multi") || rowsOf(g).length) {
+      const bar = Object.assign(document.createElement("div"), { className: "qbar" });
+      bar.innerHTML = '<span></span><button type="button"></button>';
+      bar.lastChild.addEventListener("click", () => {
+        if (rowsOf(g).length) {
+          const f = fill(g); // fill every empty row with its Recommended tile, or clear all when nothing is left to fill
+          for (const r of rowsOf(g)) {
+            const rec = r.querySelector(".opt.rec");
+            if (!f) for (const x of picks(r)) mark(x, false);
+            else if (rec && !picks(r).length) mark(rec, true);
+          }
+        } else {
+          const on = picks(g).length < choices(g).length;
+          for (const o of choices(g)) mark(o, on);
+        }
+        save();
+        motion();
+      });
+      g.before(bar);
+      bars.set(g, bar);
+    }
+  }
+  /* Next question: a button under each question's note box jumps to the next question. The last question has none: under it sits
+     the general note, "Anything else? (optional)", skippable, then the button that sends (or copies) the results. */
+  const smooth = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
+  const spot = (g) => { const s = g.closest("section"); return s && s.querySelector(".opts[data-q]") === g ? s : g; }; // a question's section, when it leads it
+  const go = (g) => spot(g).scrollIntoView({ behavior: smooth() });
+  const block = (g) => { const s = g.closest("section"); return s && s.querySelectorAll(".opts[data-q]").length === 1 ? s : g; }; // what focus dims
+  const tname = (o) => (o.querySelector(".opt-h b")?.textContent || o.dataset.name || o.dataset.key).trim();
+  const row = (r, full) => { // "Geek: Try 1", with its note when full
+    const o = r.querySelector(".opt.on"), n = said(rnotes.get(r));
+    return `${r.dataset.row}: ${o ? tname(o) : "no pick"}${full && n ? ` (note: ${n})` : ""}`;
+  };
+  const answer = (g) => (rowsOf(g).length ? (picks(g).length ? [rowsOf(g).map((r) => row(r, true)).join("; ")] : [])
+    : picks(g).map((o) => (o.dataset.name ? `${o.dataset.key} (${o.dataset.name})` : o.dataset.key)));
+  const named = (g) => words(g) ? said(notes.get(g)) : (rowsOf(g).length ? rowsOf(g).filter((r) => r.querySelector(".opt.on")).map((r) => row(r)) : picks(g).map(tname)).join(", ");
+  const plane = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 1.5 7 9M14.5 1.5 10 14.5 7 9 1.5 6z"/></svg>';
+  const arrow = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10M3.5 8.5 8 13l4.5-4.5"/></svg>';
+  const kbd = `<kbd>${/Mac|iP/.test(navigator.platform) ? "\u2318" : "Ctrl "}\u21b5</kbd>`; // the keyboard path, see Cmd+Enter below
+  const gbox = Object.assign(document.createElement("div"), { className: qs.length < 2 ? "gnote one" : "gnote" });
+  gbox.innerHTML = '<label for="gnote">Anything else?</label>';
+  const general = noteBox(saved.__page?.note, "Anything else? A note on the whole page", "Write it here, or paste a picture");
+  general.id = "gnote";
+  const toGeneral = () => { gbox.scrollIntoView({ behavior: smooth(), block: "center" }); general.focus({ preventScroll: true }); };
+  const nexts = qs.map((g, i) => {
+    const n = qs[i + 1];
+    if (!n) return null; // the last question goes straight on to the optional general note and Send results
+    const b = Object.assign(document.createElement("button"), { className: "next-q", type: "button" });
+    b.innerHTML = `Next question ${arrow}${kbd}`;
+    b.setAttribute("aria-label", `Next question: ${n.dataset.q}`);
+    b.addEventListener("click", () => go(n));
+    notes.get(g).after(b);
+    return b;
+  });
+  const fin = Object.assign(document.createElement("button"), { className: "next-q send", type: "button" });
+  fin.addEventListener("click", () => btn.click());
+  gbox.append(general, fin);
+  notes.get(qs.at(-1)).after(gbox);
+  /* Question wizard (see .wiz in the CSS): one step per question plus the general note, kept current by label() and on scroll. */
+  const wiz = Object.assign(document.createElement("nav"), { className: qs.length < 3 ? "wiz few" : "wiz" }); // under three questions the page is its own list
+  wiz.setAttribute("aria-label", "Questions");
+  wiz.innerHTML = '<p class="wiz-h"><span class="wq">Questions</span><span class="wn"></span></p><ol></ol>';
+  const step = (q, n, jump) => {
+    const li = document.createElement("li");
+    li.innerHTML = '<button type="button"><i aria-hidden="true"></i><span class="wt"></span><span class="wa"></span></button>';
+    li.querySelector("i").textContent = n;
+    li.querySelector(".wt").textContent = q;
+    li.firstChild.addEventListener("click", jump);
+    wiz.querySelector("ol").append(li);
+    return li;
+  };
+  const steps = qs.map((g, i) => step(g.dataset.q, i + 1, () => go(g)));
+  const gstep = step("Anything else? (optional)", "", toGeneral);
+  gstep.classList.add("extra");
+  (document.querySelector(".side li") || document.body).append(wiz); // under the newest round
+  let at = 0; // the step on screen: a question index, or qs.length for the general note
+  const track = () => {
+    let cur = 0;
+    qs.forEach((g, i) => { if (spot(g).getBoundingClientRect().top < innerHeight / 2) cur = i; });
+    const gt = gbox.getBoundingClientRect().top, end = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+    if (gbox.offsetParent && (gt < innerHeight / 2 || (end && gt < innerHeight))) cur = qs.length; // at the page end the general note may sit low
+    [...steps, gstep].forEach((li, i) => {
+      li.classList.toggle("on", i === cur);
+      if (i === cur) li.firstChild.setAttribute("aria-current", "step"); else li.firstChild.removeAttribute("aria-current");
+    });
+    const inside = spot(qs[0]).getBoundingClientRect().top < innerHeight / 2; // focus starts once you reach the questions
+    [...qs.map(block), gbox].forEach((el, i) => el.classList.toggle("away", inside && i !== cur));
+    at = inside ? cur : -1; // above the questions, the first Cmd+Enter goes to question 1
+  };
+  addEventListener("scroll", track, { passive: true });
+  const text = () => [
+    `Answers from "${title}" (${decodeURIComponent(location.pathname)})`,
+    ...qs.map((g, i) => {
+      const a = answer(g).join(", "), n = said(notes.get(g));
+      return `${i + 1}. ${g.dataset.q}: ${words(g) ? n || "no answer" : `${a || (n ? "answered in the note" : "no answer")}${n ? `. Note: ${n}` : ""}`}`;
+    }),
+    ...(said(general) ? [`General note: ${said(general)}`] : []),
+  ].join("\n");
+  /* Cmd+Enter (Ctrl+Enter): next question from wherever you are (focus first, else the one on screen), then the general note,
+     then a confirmation with every answer; Cmd+Enter or Enter there sends (or copies), Esc goes back. Clicking Send needs no confirmation. */
+  const sure = Object.assign(document.createElement("dialog"), { className: "send-box" });
+  sure.innerHTML = '<h3></h3><p class="sb-n"></p><pre></pre><div class="sb-a"><button class="next-q sb-no" type="button">Keep editing</button><button class="next-q send ready sb-go" type="button" autofocus></button></div>';
+  sure.querySelector(".sb-no").addEventListener("click", () => sure.close());
+  sure.querySelector(".sb-go").addEventListener("click", () => { sure.close(); btn.click(); });
+  document.body.append(sure);
+  const confirmSend = () => {
+    const left = qs.length - answered();
+    sure.querySelector("h3").textContent = live ? "Send these answers?" : "Copy these answers?";
+    sure.querySelector(".sb-n").textContent = left ? `${left} of ${qs.length} questions still have no answer.` : "";
+    sure.querySelector("pre").textContent = text();
+    sure.querySelector(".sb-go").innerHTML = verb() + (live ? plane : "") + kbd;
+    sure.showModal();
+  };
+  const owner = (el) => qs.findLastIndex((g) => g === el || g.contains(el) || g.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
+  addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || !(e.metaKey || e.ctrlKey)) return;
+    e.preventDefault();
+    if (sure.open) return sure.querySelector(".sb-go").click();
+    const el = document.activeElement, i = gbox.contains(el) ? qs.length : el && el !== document.body ? owner(el) : at;
+    if (i >= qs.length || (i === qs.length - 1 && !gbox.offsetParent)) return answered() === qs.length ? btn.click() : confirmSend();
+    if (i === qs.length - 1) return toGeneral();
+    const n = qs[i + 1];
+    go(n);
+    (n.querySelector(".opt.on .pick") || n.querySelector(".pick"))?.focus({ preventScroll: true });
+  });
+  const copy = async (t) => {
+    try { await navigator.clipboard.writeText(t); }
+    catch { const a = document.createElement("textarea"); a.value = t; document.body.append(a); a.select(); document.execCommand("copy"); a.remove(); }
+  };
+  btn.addEventListener("click", async () => {
+    const t = text();
+    if (live) {
+      const b64 = (f) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result.split(",")[1]); r.readAsDataURL(f); });
+      const images = await Promise.all([...pics.values()].flat().map(async (p) => ({ name: p.name, data: await b64(p.file) })));
+      const answers = qs.map((g) => ({ q: g.dataset.q, a: rowsOf(g).length ? answer(g).join("; ") : named(g), keys: picks(g).map(id), note: words(g) ? "" : said(notes.get(g)) }));
+      const body = JSON.stringify({ text: t, images, round, answers, note: said(general) }); // the server saves images to a temp folder, puts their paths in the text, and writes the answers into the page
+      live = await fetch("/__prism", { method: "POST", headers: { "Content-Type": "application/json" }, body }).then((r) => r.ok, () => false);
+      if (live) {
+        live = false; // the server exits after one answer; later clicks copy, and the next round reloads this tab
+        btn.textContent = "Sent, next round loads here";
+        btn.classList.add("done");
+        showClose();
+        return;
+      }
+    }
+    await copy(t);
+    btn.textContent = "Copied, paste in chat";
+    btn.classList.add("done");
+    setTimeout(() => { btn.classList.remove("done"); label(); }, 1800);
+    showClose();
+  });
+  /* After a copy, Close tab springs in right next to Copy results (Motion from the pinned CDN, loaded on the first pick; plain when
+     offline or with reduced motion). Browsers let a page close only a tab it opened or one with a single history entry
+     (a page opened from the terminal is one), so when the tab stays open the button names the shortcut instead. */
+  const acts = Object.assign(document.createElement("span"), { className: "acts" });
+  const close = Object.assign(document.createElement("button"), { className: "close-tab", type: "button", textContent: "Close tab", hidden: true });
+  /* Served, Send results gets a Copy button before it, for when the answers should go somewhere else too. */
+  const copier = Object.assign(document.createElement("button"), { className: "copy-one", type: "button", textContent: "Copy", hidden: true });
+  copier.addEventListener("click", async () => {
+    await copy(text());
+    copier.textContent = "Copied";
+    copier.classList.add("done");
+    setTimeout(() => { copier.classList.remove("done"); copier.textContent = "Copy"; }, 1800);
+  });
+  const bar = document.querySelector("nav.rounds") || Object.assign(document.createElement("nav"), { className: "rounds" }); // no rounds yet: a bar for Send alone
+  if (!bar.isConnected) (document.querySelector(".report-back") || document.querySelector(".wrap").firstElementChild).after(bar); // one bar: Send at its right
+  bar.append(acts);
+  acts.append(copier, btn, close);
+  close.addEventListener("click", () => {
+    window.close();
+    setTimeout(() => { close.textContent = /Mac|iP/.test(navigator.platform) ? "Press \u2318W" : "Press Ctrl+W"; }, 300);
+  });
+  let lib, shown = false;
+  const motion = () => (lib ??= matchMedia("(prefers-reduced-motion: reduce)").matches ? Promise.resolve(null)
+    : import("https://cdn.jsdelivr.net/npm/motion@14.9.0/+esm").catch(() => null));
+  const showClose = async () => {
+    if (shown) return;
+    shown = true;
+    const m = await motion();
+    close.hidden = false;
+    if (m) m.animate(close, { opacity: [0, 1], x: [-12, 0], scale: [0.9, 1] }, { type: "spring", bounce: 0.35, duration: 0.5 });
+  };
+  label();
+  track();
+  if (location.protocol !== "file:") fetch("/__prism").then((r) => { live = r.status === 204; label(); }, () => {});
+})();
+</script>
+<script>
+/* Facelift motion (Motion from the pinned CDN). Nothing is hidden waiting for it; it only moves what is already on screen.
+   The meta line under the answer shows one line; a click shows all of it. */
+(() => {
+  const sub = document.querySelector(".sub");
+  if (sub && sub.scrollWidth > sub.clientWidth) { sub.title = "Show all"; sub.style.cursor = "pointer"; sub.addEventListener("click", () => sub.classList.add("open")); }
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  import("https://cdn.jsdelivr.net/npm/motion@14.9.0/+esm").then(({ animate }) => {
+    const ease = [0.16, 1, 0.3, 1], spring = { type: "spring", bounce: 0.2, duration: 0.45 };
+    for (const nav of document.querySelectorAll("nav.toc")) { // one per round
+      const pill = Object.assign(document.createElement("i"), { className: "pill" });
+      nav.prepend(pill); nav.classList.add("slide");
+      let first = true;
+      const move = () => {
+        const a = nav.querySelector("a.on");
+        if (!a) return animate(pill, { opacity: 0 }, { duration: 0.15 });
+        const to = { x: a.offsetLeft, width: a.offsetWidth, opacity: 1 };
+        if (first) Object.assign(pill.style, { transform: `translateX(${to.x}px)`, width: `${to.width}px`, opacity: 1 }); else animate(pill, to, spring);
+        first = false;
+      };
+      new MutationObserver(move).observe(nav, { attributes: true, subtree: true, attributeFilter: ["class"] });
+      move();
+    }
+    for (const d of document.querySelectorAll("details")) d.addEventListener("toggle", () => {
+      if (d.open) animate([...d.children].filter((c) => c.tagName !== "SUMMARY"), { opacity: [0, 1], y: [-6, 0] }, { duration: 0.35, ease });
+    });
+    addEventListener("hashchange", () => {
+      const s = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (!s) return;
+      const t = s.querySelector(".panel, .opts, table, svg") || s;
+      setTimeout(() => animate(t, { boxShadow: ["0 0 0 4px rgba(106,72,242,.25)", "0 0 0 0 rgba(106,72,242,0)"] }, { duration: 1.1, ease }), 350);
+    });
+  }).catch(() => {});
+})();
 </script>
 </body>
 </html>

@@ -24,7 +24,7 @@ now=$(sed -n 's/.*name="report-prism" content="\([^"]*\)".*/\1/p' "$root/templat
 docs="${CLAUDE_PROJECT_DIR:-$PWD}/docs" offer=""
 if [ -n "$now" ] && [ -d "$docs" ] && [ ! -e "$docs/.prism-keep-old" ]; then
   old=$(find "$docs" -maxdepth 4 -name '*.html' ! -name index.html -exec grep -L "name=\"report-prism\" content=\"$now\"" {} + 2>/dev/null | tr '\n' '\0' | xargs -0 grep -lE -e '--accent-tint|name="report-prism"' /dev/null 2>/dev/null | wc -l | tr -d ' ')
-  [ "$old" -gt 0 ] && offer="**This repo has $old pages in an older prism format.** The first time you work on a page here, offer the user in one question to rewrite them (all, the newest ones, or none). Yes: \`/prism-reports:fix-report\` on those pages. None: create \`docs/.prism-keep-old\`, so nobody asks again. Never rewrite them unasked."
+  [ "$old" -gt 0 ] && offer="**This repo has $old pages in an older prism format.** The first time you work on a page here, offer the user in one question to rewrite them (all, the newest ones, or none). Yes: \`/prism-reports:fix-report old\`. None: create \`docs/.prism-keep-old\`, so nobody asks again. Never rewrite them unasked."
 fi
 
 if [ "$mode" = "agy" ]; then

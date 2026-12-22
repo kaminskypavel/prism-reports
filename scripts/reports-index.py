@@ -234,7 +234,7 @@ def newest_round(src: str) -> tuple[str, str]:
 
 
 def page_data(src: str) -> dict:
-    """The data block of a decision page (script#page), {} on any other page."""
+    """The data block of a decision page made with 0.4 (script#page), {} on any other page."""
     m = re.search(r'<script type="application/json" id="page">(.*?)</script>', src, re.S)
     try:
         return json.loads(m.group(1)) if m else {}
@@ -285,7 +285,7 @@ def scan(root: Path) -> list[dict]:
         t = re.search(r"<title>(.*?)</title>", src, re.S | re.I) or re.search(r"<h1[^>]*>(.*?)</h1>", src, re.S | re.I)
         nav = re.search(r'<nav class="rounds"[^>]*>(.*?)</nav>', src, re.S)  # rounds as tabs: link each (page.html#round-2)
         rid, body = newest_round(src)
-        data = page_data(src)  # a decision page keeps its questions and pictures in one data block
+        data = page_data(src)  # made with 0.4: its questions and pictures are in one data block
         if data:
             rid, qs = data.get("round") or "page", data.get("questions") or []
             pics = [i for x in qs for o in x.get("opts") or [] for i in [o.get("img") or []]] + [[i[0] for i in r.get("img") or []] for g in data.get("decided") or [] for r in g["rounds"]]
@@ -414,19 +414,19 @@ def main() -> None:
         href = "../index.html" if "/" in rel else "index.html"
         link = BACK.format(href=href, place=place, label=html.escape(index_title.lower()))
         old = re.search(r'<a\s[^>]*class="report-back"[^>]*>.*?</a>', src, re.S)
-        wrap = re.search(r'<div\s+class="wrap"[^>]*>', src) if 'class="cta"' in src and 'class="poster"' not in src else None
+        wrap = re.search(r'<div\s+class="wrap"[^>]*>', src) if ('class="cta"' in src or "--accent-tint" in src) and 'class="poster"' not in src else None
         if wrap:
             # A prism page: the link sits first in the content column, so it lines up with the page like the index's own link.
             # An existing link keeps its look (Midnight's is white) and only moves.
             link = (old.group(0) if old and f'href="{href}"' in old.group(0) else BACK.format(href=href, place=COLUMN, label=html.escape(index_title.lower())))
-            link = link.replace(FLOW, COLUMN).replace(FIXED, COLUMN)
+            link = re.sub(r"All [^<>]*</a>$", lambda _: f"All {html.escape(index_title.lower())}</a>", link.replace(FLOW, COLUMN).replace(FIXED, COLUMN))
             if not re.search(r'<div\s+class="wrap"[^>]*>\s*' + re.escape(link), src):
                 if old:
                     src = src[: old.start()] + src[old.end() :].removeprefix("\n")
                 wrap = re.search(r'<div\s+class="wrap"[^>]*>', src)
                 src = src[: wrap.end()] + "\n  " + link + src[wrap.end() :]
                 changed = True
-        elif old and ('class="poster"' in src or page_data(src)):  # the page draws its own back arrow: only the target and the name change
+        elif old and ('class="poster"' in src or page_data(src)):  # made with 0.4, it draws its own back arrow: only the target and the name change
             mine = f'<a class="report-back" href="{href}">All {html.escape(index_title.lower())}</a>'
             if old.group(0) != mine:
                 src = src[: old.start()] + mine + src[old.end() :]

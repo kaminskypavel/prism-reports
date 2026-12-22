@@ -1,6 +1,6 @@
 ---
 name: prune
-description: Review, refresh and squash a prism page with many rounds - bring it up to the current rules (template, checks), then shorten it to its current answers, by subject. With several pages that are rounds of one topic, merge them first. Use when the user says prune, squash, collapse or clean up the rounds of a report, dashboard or decision page.
+description: Review, refresh and squash a prism page with many rounds - bring it up to the current rules (template, checks), then shorten it to the rounds whose decisions still stand. With several pages that are rounds of one topic, merge them first. Use when the user says prune, squash, collapse or clean up the rounds of a report, dashboard or decision page.
 argument-hint: "[page.html | folder] [extra fixes]"
 ---
 
@@ -15,5 +15,5 @@ Follow `../fix-report/SKILL.md` (relative to this skill's directory) with these 
 1. **Target**: as in fix-report (none: the page this conversation is about, else the newest page under `docs/`). Say which page you picked.
 2. **Several pages**: only rounds of one topic merge (fix-report "Merge"); pages on different topics stay separate, say so.
 3. **Refresh**: fix-report steps 1 to 6 (template, musts).
-4. **Squash**: fix-report "Prune": today's answer per subject, overruled rounds go, one truth, answered questions move to `decided`.
+4. **Squash**: fix-report "Prune": rounds whose decision still stands stay, overruled ones become one line each, one truth, answered questions show as decided.
 5. **Review and hand over**: fix-report step 7 (checks at 1440px and 390px, index, links).

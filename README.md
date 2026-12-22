@@ -31,9 +31,9 @@ agy plugin install ./prism-reports
 A `SessionStart` hook loads these rules into every session:
 
 - Anything you read to understand, compare, decide or approve is an HTML page. Files agents read stay markdown.
-- Each page opens on its answer, in huge type, with the one move the reader makes under it. Everything else is folded. A number stays only when it changes the move.
+- Each page opens on its answer, large, with the question small above it and the one move the reader makes under it. White, one violet highlight, each fact once; everything else is folded. A number stays only when it changes the move.
 - Pages live in the repo's `docs/reports/`, `docs/design/` or `docs/decisions/`. Each folder gets an index and `docs/` gets an index of indexes: one coloured cover per theme with what is true now, the questions that wait for you as buttons, search, and one table of every page to sort, group and filter. `docs/covers.json` sets the order, line and picture of each cover.
-- When you have to choose, approve or answer, you get a decision page: every option in sight as a card with its pictures, one question under the other. Pick, go to the next, add a note, paste a picture into it, then Send: the agent gets your answers, nothing to copy, and the same tab reloads with the next round (opened as a file: Copy results, paste back). What you decided stays on the page as a picture per subject, with a Find box. Your answers are written into the page, so it closes itself; once the work is committed the index shows Built, then Live. A new topic is a new page.
+- When you have to choose, approve or answer, you get a decision page: the question, the options side by side with their pictures, one click on a card. Add a note, paste a picture into it, go to the next question, Send (or Cmd+Enter all the way): the agent gets your answers, nothing to copy, and the same tab reloads with the next round (opened as a file: Copy results, paste back). The rounds stay in a list on the left with a picture, a name and what you decided; open one and you see what was asked, every option, and the one you picked. Your answers are written into the page, so it closes itself; once the work is committed the index shows Built, then Live. A new topic is a new page.
 - Open a repo with pages from an older version and the agent offers, once, to rewrite them in the current format.
 - Every page says when it was made, by which model and at what effort.
 - With Tailscale running, a served page's link opens on your phone too: it is shared on your tailnet while the page waits, for your own Tailscale user only. Without Tailscale it stays on 127.0.0.1.
@@ -51,5 +51,6 @@ A `SessionStart` hook loads these rules into every session:
 | `templates/` | `daylight-report.html`, `midnight-report.html`, `decision-page.html` |
 | `scripts/reports-index.py` | Builds the indexes |
 | `scripts/check-report.mjs` | Renders a page at 1440px and 390px |
+| `scripts/refresh-page.py` | Gives older pages the current look, content untouched |
 
 MIT

@@ -26,11 +26,11 @@ grep -q "fix-report/SKILL.md" "$root/skills/prune/SKILL.md" || fail "prune comma
 grep -q "One thing" "$root/hooks/always.md" || fail "one thing rule missing"
 grep -q "collect-answers.py" "$root/hooks/always.md" || fail "send results rule missing"
 grep -q "python3 -m webbrowser" "$root/hooks/always.md" || fail "open-in-browser rule missing"
-grep -q "every option in sight" "$root/hooks/always.md" && grep -q "script#page" "$root/hooks/always.md" || fail "decision page rule missing"
+grep -q "each fact once" "$root/hooks/always.md" && grep -q "Older rounds keep every option they offered" "$root/hooks/always.md" || fail "decision page rule missing"
 grep -q "report-model" "$root/hooks/always.md" || fail "made-by rule missing"
-for t in daylight-report midnight-report decision-page; do for x in 'report-theme' 'report-model' 'report-effort' '_blank' 'data-tip' '/__prism/stamp' 'data-tint'; do grep -q -- "$x" "$root/templates/$t.html" || fail "$t lost $x"; done; done
+for t in daylight-report midnight-report decision-page; do for x in 'report-theme' 'report-model' 'report-effort' '_blank' 'data-tip' '/__prism/stamp' 'nav.rounds' 'end of the template'; do grep -q -- "$x" "$root/templates/$t.html" || fail "$t lost $x"; done; done
 sed 's/<html lang="en" class="dark"/<html lang="en"/' "$root/templates/midnight-report.html" | cmp -s - "$root/templates/daylight-report.html" || fail "midnight is not daylight with class=dark"
-for x in 'id="page"' 'Close tab' 'Next question' 'Copy results' 'prism-picks' 'Decided so far' 'Anything else?'; do grep -q "$x" "$root/templates/decision-page.html" || fail "decision page lost $x"; done
+for x in 'data-q="' 'data-multi' 'Close tab' 'Next question' 'Copy results' 'prism-picks' 'Anything else?' 'opt on"'; do grep -q "$x" "$root/templates/decision-page.html" || fail "decision page lost $x"; done
 python3 "$root/scripts/collect-answers.py" -h >/dev/null || fail "collect-answers.py broken"
 
 # a repo with pages in an older format gets one offer to rewrite them; current pages, mockups and a "no" do not
@@ -107,7 +107,7 @@ assert len({os.path.dirname(f) for f in paths}) == 1 and "prism-notes" in paths[
 for f in paths: os.remove(f)
 PY
 
-# one topic, one page: rounds are tabs, a new topic is a new page; a tab that reloads itself, Send keeps the tab
+# one topic, one page: rounds are a list, a new topic is a new page; a tab that reloads itself, Send keeps the tab
 grep -q "One topic, one page" "$root/hooks/always.md" || fail "one page per topic rule missing"
 grep -q "A new topic is a new page" "$root/hooks/always.md" || fail "new topic rule missing"
 grep -q 'class="tabs"' "$root/scripts/reports-index.py" || fail "index does not link chat tabs"
@@ -151,9 +151,9 @@ out = subprocess.run([sys.executable, f"{S}/reports-index.py", str(docs)], check
 t = json.loads(re.search(r"const T=(.*?),SPAN=", (docs / "index.html").read_text()).group(1))
 assert [x["n"] for x in t] == ["Brand", "Money"] and (t[0]["line"], t[0]["im"], t[0]["cut"]) == ("One logo", "b.webp", True) and "im" not in t[1] and "gone.webp" in out, (t, out)
 PY
-# a decision page is its data block: the index, --chat and the back link read it
+# the index, --chat and the refresh read a real page; a refresh swaps the look and keeps the page's own words, rules, metas and answers
 mkdir -p "$tmp/d"; sed 's/content="Theme"/content="Brand"/' "$root/templates/decision-page.html" > "$tmp/d/2026-01-04-signup.html"; sed 's/content="Theme"/content="Money"/' "$root/templates/daylight-report.html" > "$tmp/d/2026-01-05-host.html"
-python3 - "$root/scripts" "$tmp/d" <<'PY' || fail "the index or --chat does not read script#page"
+python3 - "$root/scripts" "$tmp/d" <<'PY' || fail "the index, --chat or refresh-page.py misreads a page"
 import json, pathlib, re, subprocess, sys
 S, d = sys.argv[1], pathlib.Path(sys.argv[2]); page = d / "2026-01-04-signup.html"
 def index():
@@ -162,17 +162,31 @@ def index():
     return {x["n"]: x["p"][0] for x in t}
 r = index(); assert len(r["Brand"]["q"]) == 3 and r["Brand"]["s"] == "Open", r
 assert r["Money"]["a"] == "Yes, once Dana confirms two terms." and not r["Money"]["q"], r
-for f in d.glob("2026*"): assert f.read_text().count('class="report-back" href="index.html">All designs<') == 1, f
+for f in d.glob("2026*"): assert f.read_text().count('class="report-back"') == 1 and "All designs</a>" in f.read_text(), f
 before = page.read_text(); index(); assert page.read_text() == before, "a second run changes the page"
 subprocess.run([sys.executable, f"{S}/collect-answers.py", str(page), "--chat", json.dumps({q: "A" for q in r["Brand"]["q"]})], check=True, capture_output=True)
 assert '{"round-2":' in page.read_text()
 run = lambda: subprocess.run([sys.executable, f"{S}/refresh-page.py", str(d)], check=True, capture_output=True, text=True).stdout
-full = page.read_text().replace('<html lang="en" data-tint="violet">', '<html lang="he" class="dark" data-tint="pink">').replace("</head>", "<style>.mine{}</style>\n</head>"); engine = "/* The engine:"
-page.write_text(full.replace(engine, "/* old engine")); run(); got = page.read_text()
-assert re.search(r'(?m)^<html lang="he" class="dark" data-tint="pink">', got) and got.count("data-tint=\"pink\"") == 1, "refresh lost the colour"
-assert engine in got and "old engine" not in got and all(x in got for x in ('content="Brand"', ".mine{}", '{"round-2":', ">All designs<")) and got.count('id="page"') == full.count('id="page"'), "refresh lost something"
+engine, end = "/* Tables: every", "/* end of the template. A page's own rules go below this line */"
+full = page.read_text().replace('<html lang="en">', '<html lang="he" class="dark">').replace("</head>", "<style>.mine{}</style>\n</head>"); assert engine in full and end in full
+page.write_text(full.replace("--accent:#6a48f2", "--accent:#123456").replace(end, end + "\n.own{}")); run(); got = page.read_text()
+assert "#123456" not in got and all(x in got for x in ('<html lang="he" class="dark">', 'content="Brand"', ".mine{}", ".own{}", '{"round-2":')), "refresh lost something"
 assert run() == "", "a second refresh changes the page"
 r = index(); assert r["Brand"]["s"] == "Decided" and not r["Brand"]["q"], r
+# a page from before 0.4: new look, every option and picture kept, its record folded, said-twice boxes gone
+old = d / "2026-01-06-old.html"
+old.write_text("""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Logo</title><style>
+:root{--accent-tint:#eee}
+nav.toc .pill{color:red}
+.mine2{}
+</style></head><body><nav class="rounds"><a href="#round-2"><b>Colour</b></a><a href="#round-1"><b>Logo</b></a></nav><div class="wrap">
+<div class="round" id="round-2"><header><h1>Which colour?</h1></header><section id="round-2-c"><h2>Which colour?</h2><div class="opts" data-q="Which colour?"><article class="opt" data-key="A"><div class="opt-h"><b>A. Red</b></div><button class="pick" type="button">Pick A</button></article></div></section></div>
+<div class="round" id="round-1"><header><h1>Which logo?</h1><p class="lede">The fox.</p><p class="sub">2 Jan, the fox was drawn twice</p></header><div class="cta"><p class="one-h">One thing</p><p class="one"><mark>Decided: the fox.</mark></p></div>
+<section id="round-1-l"><div class="dh"><h2>Which logo?</h2><span class="chip good">Decided: the fox</span></div><div class="opts"><article class="opt on" data-key="A"><div class="opt-h"><b>A. The fox</b></div><img src="fox.webp" alt="A fox"></article><article class="opt" data-key="B"><div class="opt-h"><b>B. The owl</b></div><img src="owl.webp" alt="An owl"></article></div></section></div>
+</div></body></html>""")
+assert run().count("2026-01-06-old") == 1; got = old.read_text()
+assert all(x in got for x in ("--accent:#6a48f2", ".mine2{}", "fox.webp", "owl.webp", "B. The owl", 'class="opt on"', 'data-q="Which colour?"', "the fox was drawn twice", "Notes from this round")), got[-3000:]
+assert "Decided:" not in re.sub(r"<(script|style).*?</\1>", "", got, flags=re.S) and run() == "", "an old page is not tidied, or not once"
 PY
 echo "<p>x</p>" > "$tmp/c.html"
 python3 - "$root/scripts/collect-answers.py" "$tmp/c.html" <<'PY' || fail "same port per page or handover broken"

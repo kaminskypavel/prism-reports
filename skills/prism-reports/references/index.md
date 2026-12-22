@@ -29,7 +29,7 @@ Each page says where it belongs in its head:
 | `report-date` | `YYYY-MM-DD HH:MM`, when it was made | `2026-12-22 10:00` |
 | `report-cover` | optional: its picture, a path from the page; add `data-cutout` for one without a background. Default: the page's first local picture | `page-name/shot.jpg` |
 | `report-model`, `report-effort` | who wrote this round: the model's name and its effort level (`echo $CLAUDE_EFFORT`); shown at the end of the page with the date | `Opus 5.6`, `medium` |
-| `report-prism` | the page format, already in the template; an older or missing one makes the index script and the session start offer a rewrite (`docs/.prism-keep-old` turns the offer off) | `0.4.0` |
+| `report-prism` | the page format, already in the template; an older or missing one makes the index script and the session start offer a rewrite (`docs/.prism-keep-old` turns the offer off) | `0.5.0` |
 | `report-commit` | the commit that built it, once there is one | `8157d21f` |
 
 - `covers.json` in the docs folder (beside the hub, or beside a lone index) decides how the covers look: `{"Client wizard": {"line": "The first two steps are live", "cover": "covers/client-wizard.webp", "cutout": true}}`. Its order is the order and the colours; `line` is what is true now in the whole theme (9 words at most); `cover` is a path from that folder. Write it when a project has 3 or more themes, and update a theme's `line` when a round changes it. Without it a cover borrows the newest page's line and first picture, which is seldom the right one.
