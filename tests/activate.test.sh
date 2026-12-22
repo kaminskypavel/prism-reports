@@ -26,11 +26,11 @@ grep -q "fix-report/SKILL.md" "$root/skills/prune/SKILL.md" || fail "prune comma
 grep -q "One thing" "$root/hooks/always.md" || fail "one thing rule missing"
 grep -q "collect-answers.py" "$root/hooks/always.md" || fail "send results rule missing"
 grep -q "python3 -m webbrowser" "$root/hooks/always.md" || fail "open-in-browser rule missing"
-grep -q "side by side" "$root/hooks/always.md" && grep -q "script#page" "$root/hooks/always.md" || fail "decision page rule missing"
+grep -q "every option in sight" "$root/hooks/always.md" && grep -q "script#page" "$root/hooks/always.md" || fail "decision page rule missing"
 grep -q "report-model" "$root/hooks/always.md" || fail "made-by rule missing"
 for t in daylight-report midnight-report decision-page; do for x in 'report-theme' 'report-model' 'report-effort' '_blank' 'data-tip' '/__prism/stamp' 'data-tint'; do grep -q -- "$x" "$root/templates/$t.html" || fail "$t lost $x"; done; done
 sed 's/<html lang="en" class="dark"/<html lang="en"/' "$root/templates/midnight-report.html" | cmp -s - "$root/templates/daylight-report.html" || fail "midnight is not daylight with class=dark"
-for x in 'id="page"' 'Close tab' 'data-side' 'Copy results' 'prism-picks' 'Decided so far' 'Anything else?'; do grep -q "$x" "$root/templates/decision-page.html" || fail "decision page lost $x"; done
+for x in 'id="page"' 'Close tab' 'Next question' 'Copy results' 'prism-picks' 'Decided so far' 'Anything else?'; do grep -q "$x" "$root/templates/decision-page.html" || fail "decision page lost $x"; done
 python3 "$root/scripts/collect-answers.py" -h >/dev/null || fail "collect-answers.py broken"
 
 # a repo with pages in an older format gets one offer to rewrite them; current pages, mockups and a "no" do not

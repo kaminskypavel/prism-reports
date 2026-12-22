@@ -11,7 +11,7 @@ You write two things, the head and the data block (`script#page`). The engine dr
   "round": "round-2",
   "links": [{"n": "Earlier: the logo", "u": "2026-01-02-logo.html"}],
   "questions": [
-    {"q": "Which sign-up page do we ship?", "rec": 0, "shots": ["Laptop", "Phone"], "phone": 1, "opts": [
+    {"q": "Which sign-up page do we ship?", "why": "I would take A: people finish it, and the name can wait.", "rec": 0, "shots": ["Laptop", "Phone"], "phone": 1, "opts": [
       {"n": "One field", "l": "Email first, the rest later.", "up": "Fastest to finish", "down": "We learn the name later", "img": ["page-name/a.webp", "page-name/a-phone.webp"], "link": "page-name/a.html"},
       {"n": "Everything at once", "l": "Name, email and team on one page.", "img": ["page-name/b.webp", "page-name/b-phone.webp"]}]},
     {"q": "Which emails do we send?", "many": true, "rec": [0, 1], "opts": [{"n": "Welcome"}, {"n": "Weekly summary"}]},
@@ -22,11 +22,11 @@ You write two things, the head and the data block (`script#page`). The engine dr
 }
 ```
 
-- **Make it easy to decide.** Closed options first: 2 to 4, a name of 5 words, one line of 14, what speaks for and against in 8 words each and only when known. One `rec` per question, with the reason in its `up`. Different things, not three shades of one. Ask for words (`input`, `long`) only when no list could hold the answer. Every question has a note box anyway.
+- **Make it easy to decide.** Closed options first: 2 to 4, a name of 5 words, one line of 14, what speaks for and against in 8 words each and only when known. One `rec` per question, with the reason in `why`: one line under the question, 20 words at most. Different things, not three shades of one. Ask for words (`input`, `long`) only when no list could hold the answer. Every question has a note box anyway.
 - **The question** is one plain sentence, 12 words at most, that makes sense without the page around it. It is also the key the answer is stored under, so never change its text after it was answered.
-- **Pictures show the real thing**: a screenshot, a clip, a live page (`page`), a mock in the product's own style (`html`), one dot per real thing (`dots`). The same content in every option, so only the difference differs. Several views of one option go in `shots`. Nothing to see: leave pictures out, and the page becomes one calm column. Never decorate.
+- **Pictures show the real thing**: a screenshot, a clip, a live page (`page`), a mock in the product's own style (`html`), one dot per real thing (`dots`). The same content in every option, so only the difference differs. An option shows all its pictures under each other; `shots` only when the reader should switch views (laptop, phone). Nothing to see: leave pictures out, and the page becomes one calm column. Never decorate.
 - **Approving a set** (a still per character, a voice per line) is one question per item, with "Redo" as the last option; "Take all recommended" approves the rest at once.
-- **What the page does by itself**: every question in sight with one open, letters and Enter on the keyboard, side by side (the button or S) with every option at once, full size on click, notes that take pasted, dropped or chosen pictures, "Anything else?" at the end, answers that survive a reload, date, model and effort at the end.
+- **What the page does by itself**: every question on one page, every option in sight as a card with its pictures, Next question after a pick (a pick never sends), Send once all are answered or a quiet link to send what is there, letters and Enter on the keyboard, full size on click, decided subjects as picture tiles that open their rounds (so give every round that had a picture its picture), notes that take pasted, dropped or chosen pictures, "Anything else?" at the end, answers that survive a reload, date, model and effort at the end.
 - **Send**: served by `scripts/collect-answers.py`, the button reads Send and posts the answers to the server, which prints them and exits; then it reads "Sent. Close tab" (a browser closes only a tab that a page or the terminal opened, else the button names the shortcut). Opened as a file it reads Copy results and copies one block to paste back:
 
   ```

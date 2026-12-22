@@ -57,7 +57,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
       const names = new Set();
       if (!D.round) out.push('data: "round" is missing; sent answers are kept per round');
       for (const q of D.questions || []) {
-        over("a question", q.q, 12);
+        over("a question", q.q, 12); over("a why", q.why, 20);
         if (names.has(q.q)) out.push(`data: two questions read "${q.q}"`); names.add(q.q);
         if (!q.opts && !q.input && !q.long) out.push(`data: "${q.q}" has no opts, input or long`);
         if (q.opts && [q.rec ?? []].flat().some((k) => !q.opts[k])) out.push(`data: "${q.q}" recommends an option that is not there`);
