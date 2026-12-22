@@ -187,6 +187,8 @@ nav.toc .pill{color:red}
 assert run().count("2026-01-06-old") == 1; got = old.read_text()
 assert all(x in got for x in ("--accent:#6a48f2", ".mine2{}", "fox.webp", "owl.webp", "B. The owl", 'class="opt on"', 'data-q="Which colour?"', "the fox was drawn twice", "Notes from this round")), got[-3000:]
 assert "Decided:" not in re.sub(r"<(script|style).*?</\1>", "", got, flags=re.S) and run() == "", "an old page is not tidied, or not once"
+state = lambda: next(v["s"] for k, v in index().items() if k not in ("Brand", "Money"))
+assert state() == "Open"; old.write_text(old.read_text().replace(' data-q="Which colour?"', "")); assert state() == "Decided", "a page with picked cards and no question is not Decided"
 PY
 echo "<p>x</p>" > "$tmp/c.html"
 python3 - "$root/scripts/collect-answers.py" "$tmp/c.html" <<'PY' || fail "same port per page or handover broken"

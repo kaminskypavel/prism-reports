@@ -26,7 +26,7 @@ Reports are <dir>/*.html and <dir>/*/index.html (one level down). For each repor
   cover   <meta name="report-cover" content="path/from/page.jpg"> (add data-cutout for a picture without a background), else
           the page's first local picture
   state   Open: the newest round has a question without an answer. Decided: collect-answers.py wrote the picks into the page,
-          or its One thing starts with "Decided". <meta name="report-commit" content="sha"> moves it on: Built once git has
+          or it asks nothing and has a picked card (class "on"), or its One thing starts with "Decided". <meta name="report-commit" content="sha"> moves it on: Built once git has
           the commit, Live once it is on the default branch.
 A report with <meta name="report-index" content="skip"> is left out.
 covers.json beside the hub (or beside a lone index) sets each cover: {"Theme": {"line": "what is true now", "cover": "covers/x.webp",
@@ -307,7 +307,7 @@ def scan(root: Path) -> list[dict]:
             "u": rel, "t": text(t.group(1)) if t else f.stem, "d": meta(src, "report-date") or "", "a": text(lede.group(1)) if lede else said(src, "report-now") if data else "",
             "topic": said(src, "report-topic") or "Unsorted", "theme": said(src, "report-theme"), "now": said(src, "report-now"),
             "c": (here / img).as_posix() if img else "", "cut": cut, "q": ask,
-            "s": "Open" if ask else built or ("Decided" if decided or any(sent.values()) or (data and not asked) else "Answered" if sent else ""),
+            "s": "Open" if ask else built or ("Decided" if decided or any(sent.values()) or (not asked and (data or 'class="opt on' in src)) else "Answered" if sent else ""),
             "tabs": [[h, text(x)] for h, x in re.findall(r'<a[^>]*href="(#[^"]+)"[^>]*>(.*?)</a>', nav.group(1), re.S)][:6] if nav else [],  # the newest ones; the page lists the rest
         })
     return rows
