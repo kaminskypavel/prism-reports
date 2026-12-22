@@ -158,7 +158,14 @@ assert page.read_text().count("prism-picks") == 1 and '"keys": ["B"]' in page.re
 r = index(); assert r["s"] == "Decided" and not r["q"], r
 git("checkout", "-q", "-b", "work"); git("commit", "-q", "--allow-empty", "-m", "b")
 page.write_text(page.read_text().replace("<title>", f'<meta name="report-commit" content="{git("rev-parse", "HEAD")}"><title>'))
-assert index()["s"] == "Built"; git("branch", "-f", "main", "work"); assert index()["s"] == "Live"
+r = index(); assert r["s"] == "Built"; git("branch", "-f", "main", "work"); assert index()["s"] == "Live"
+# work that is in git closes the page's questions, and covers.json decides order, line and picture
+page.write_text(re.sub(r"<script type=.application/json. id=.prism-picks.*?</script>", "", page.read_text(), flags=re.S)); r = index(); assert r["s"] == "Live" and not r["q"], r
+(docs / "2026-01-03-price.html").write_text('<html><head><meta name="report-theme" content="Money"><title>Price</title></head><body></body></html>')
+(docs / "b.webp").write_bytes(b"x"); (docs / "covers.json").write_text('{"Brand": {"line": "One logo", "cover": "b.webp", "cutout": true}, "Money": {"cover": "gone.webp"}}')
+out = subprocess.run([sys.executable, f"{S}/reports-index.py", str(docs)], check=True, capture_output=True, text=True).stdout
+t = json.loads(re.search(r"const T=(.*?),SPAN=", (docs / "index.html").read_text()).group(1))
+assert [x["n"] for x in t] == ["Brand", "Money"] and (t[0]["line"], t[0]["im"], t[0]["cut"]) == ("One logo", "b.webp", True) and "im" not in t[1] and "gone.webp" in out, (t, out)
 PY
 echo "<p>x</p>" > "$tmp/c.html"
 python3 - "$root/scripts/collect-answers.py" "$tmp/c.html" <<'PY' || fail "same port per page or handover broken"
