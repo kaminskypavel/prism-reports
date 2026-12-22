@@ -183,9 +183,14 @@ nav.toc .pill{color:red}
 <div class="round" id="round-2"><header><h1>Which colour?</h1></header><section id="round-2-c"><h2>Which colour?</h2><div class="opts" data-q="Which colour?"><article class="opt" data-key="A"><div class="opt-h"><b>A. Red</b></div><button class="pick" type="button">Pick A</button></article></div></section></div>
 <div class="round" id="round-1"><header><h1>Which logo?</h1><p class="lede">The fox.</p><p class="sub">2 Jan, the fox was drawn twice</p></header><div class="cta"><p class="one-h">One thing</p><p class="one"><mark>Decided: the fox.</mark></p></div>
 <section id="round-1-l"><div class="dh"><h2>Which logo?</h2><span class="chip good">Decided: the fox</span></div><div class="opts"><article class="opt on" data-key="A"><div class="opt-h"><b>A. The fox</b></div><img src="fox.webp" alt="A fox"></article><article class="opt" data-key="B"><div class="opt-h"><b>B. The owl</b></div><img src="owl.webp" alt="An owl"></article></div></section></div>
-</div></body></html>""")
+</div>
+<script>
+/* Decision page: Pick buttons inside .opt[data-key] */ old()
+</script>
+</body></html>""")
 assert run().count("2026-01-06-old") == 1; got = old.read_text()
 assert all(x in got for x in ("--accent:#6a48f2", ".mine2{}", "fox.webp", "owl.webp", "B. The owl", 'class="opt on"', 'data-q="Which colour?"', "the fox was drawn twice", "Notes from this round")), got[-3000:]
+assert "old()" not in got, "an old pick script stays and clears the marks"
 assert "Decided:" not in re.sub(r"<(script|style).*?</\1>", "", got, flags=re.S) and run() == "", "an old page is not tidied, or not once"
 state = lambda: next(v["s"] for k, v in index().items() if k not in ("Brand", "Money"))
 assert state() == "Open"; old.write_text(old.read_text().replace(' data-q="Which colour?"', "")); assert state() == "Decided", "a page with picked cards and no question is not Decided"
