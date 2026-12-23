@@ -354,6 +354,21 @@ section:has(.opts[data-q]) h2{font-size:32px!important;font-weight:600!important
 .next-q:not(.ready,.send,.sb-no),.next-q kbd,.side .wiz-h,.wiz.few{display:none!important}.side .wiz .wa{white-space:nowrap}
 body:has(.round:not([hidden])):not(:has(.round:not([hidden]) .opts[data-q])) .acts{display:none}
 @media(min-width:1180px){body:has(.round:not([hidden])):not(:has(.round:not([hidden]) .opts[data-q])) nav.rounds{display:none}body:has(.wiz.few):not(:has(.side)) .wrap{margin-left:auto}}
+/* the sidebar's head: the way back, the page's title and a button that folds the sidebar away (same spot in both states). Folded, the page carries them itself; on phones the
+   way back stays on the page. A round that only has a name says it once, in the list */
+.side-h{padding:22px 20px 0}.side-h>b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:18px;font-weight:650;line-height:1.25;letter-spacing:-.02em;text-wrap:balance}
+.side-h .report-back,.fold{display:none!important}.side>.side-h+p{padding-top:14px}
+body:not(.folded):has(.side) .round>header:not(:has(.lede)) h1,body:not(.folded):has(.side) .round:has(.opts[data-q])>header h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+body:not(.folded):has(.side) .round>header:not(:has(.lede))+section{margin-top:10px}
+@media (min-width:1180px){
+  .side-h{position:sticky;top:0;z-index:1;background:var(--bg);padding:20px 20px 8px}.side-h .report-back{display:inline-flex!important;margin:0 0 18px 38px!important}
+  body>.wiz{padding-top:0}.wiz .side-h{margin-bottom:14px;padding-inline:0;background:var(--surface)}
+  .fold{display:grid!important;place-items:center;position:fixed;z-index:12;top:18px;left:12px;width:36px;height:36px;padding:0;border:0;border-radius:10px;background:none;color:var(--mute);cursor:pointer}.fold:hover{background:var(--soft);color:var(--ink)}
+  body:not(.folded):has(.side-h) .wrap>.report-back{display:none!important}body:not(.folded):has(.side-h) nav.rounds{margin:0 0 6px auto}
+  body:not(.folded):has(>.wiz .side-h) .wrap>header h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  body.folded .side,body.folded>.wiz{display:none!important}body.folded .wrap{margin-inline:auto!important}
+}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}
 /* end of the template. A page's own rules go below this line */
 </style>
 </head>
@@ -693,7 +708,7 @@ if (location.protocol.startsWith("http")) (() => {
     items[i].firstChild.setAttribute("aria-current", "page");
     now.firstChild.textContent = text(items[i].querySelector("b"));
     const box = side.getBoundingClientRect(), at = items[i].getBoundingClientRect(); // keep the open round in sight, without moving the page
-    if (at.top < box.top || at.bottom > box.bottom) side.scrollTop += at.top - box.top - 80;
+    if (at.top < box.top + 120 || at.bottom > box.bottom) side.scrollTop += at.top - box.top - 160; // clear of the sidebar's head
   });
   mark();
   new MutationObserver(mark).observe(tabs[0].parentElement, { subtree: true, attributes: true, attributeFilter: ["class"] });
@@ -1081,6 +1096,34 @@ if (location.protocol.startsWith("http")) (() => {
   label();
   track();
   if (location.protocol !== "file:") fetch("/__prism").then((r) => { live = r.status === 204; label(); }, () => {});
+})();
+</script>
+<script>
+/* The sidebar's head (see .side-h in the CSS): the way back, the page's <title>, and a button that folds the sidebar away and remembers it. */
+(() => {
+  const side = document.querySelector(".side, .wiz:not(.few)"), back = document.querySelector(".report-back"); // the rounds, else a long page's questions
+  if (!side) return;
+  const head = Object.assign(document.createElement("div"), { className: "side-h" });
+  if (back) head.append(back.cloneNode(true));
+  head.append(Object.assign(document.createElement("b"), { textContent: document.title, dir: "auto" }));
+  side.prepend(head);
+  const fold = Object.assign(document.createElement("button"), { className: "fold", type: "button" });
+  fold.innerHTML = '<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="3"/><path d="M8 3.5v13"/></svg>';
+  const set = (shut) => {
+    document.body.classList.toggle("folded", shut);
+    fold.setAttribute("aria-expanded", String(!shut));
+    fold.title = shut ? "Show the sidebar" : "Hide the sidebar";
+    fold.setAttribute("aria-label", fold.title);
+  };
+  let shut = false;
+  try { shut = localStorage.getItem("prism-folded") === "1"; } catch {}
+  set(shut);
+  side.before(fold);
+  fold.addEventListener("click", () => {
+    shut = !shut;
+    try { localStorage.setItem("prism-folded", shut ? "1" : "0"); } catch {}
+    if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(() => set(shut)); else set(shut);
+  });
 })();
 </script>
 <script>

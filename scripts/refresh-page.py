@@ -13,7 +13,7 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent.parent / "templates"
 ASK, READ = ((HERE / f"{n}.html").read_text(encoding="utf-8") for n in ("decision-page", "daylight-report"))
 STYLE = re.compile(r"<style>\n(?:@import[^\n]*\n)?(?:/\*.*?\*/\n)?:root\s*\{.*?</style>", re.S)
-SCRIPT = re.compile(r"^<script>\n/\* (?:Tables: every|Answers: every|Decision page: Pick|Answers already sent|Rounds as a list|Previews fit|Facelift motion).*?^</script>\n?", re.S | re.M)
+SCRIPT = re.compile(r"^<script>\n/\* (?:Tables: every|Answers: every|Decision page: Pick|Answers already sent|Rounds as a list|Previews fit|The sidebar's head|Facelift motion).*?^</script>\n?", re.S | re.M)
 END = "/* end of the template."  # in the style: a page's own rules follow it
 TAG = '<meta name="report-prism" content="{}">'
 NOW = re.search(r'name="report-prism" content="([^"]*)"', ASK).group(1)
