@@ -63,7 +63,8 @@ async function decide(w, h) {
   if (w > 1000) { // the way back and the title sit in the sidebar; folded, the page carries them, and a reload remembers it
     const seen = (...s) => Promise.all(s.map((x) => r.locator(x).isVisible()));
     assert.deepEqual(await seen(".side-h .report-back", ".wrap>.report-back"), [true, false]); assert.equal(await r.locator(".side-h b").textContent(), await r.title());
-    const at = await r.locator(".fold").boundingBox(); await r.click(".fold"); await r.locator(".side").waitFor({ state: "hidden" }); assert.deepEqual(await r.locator(".fold").boundingBox(), at); await r.reload(); // it stays under the cursor
+    const x = async (s) => (await r.locator(s).boundingBox()).x; assert(await x(".side-h .report-back") < await x(".fold")); // back on the left, fold on the right
+    await r.dblclick(".fold"); await r.locator(".side").waitFor({ state: "hidden" }); await r.reload();
     assert.deepEqual(await seen(".side", ".wrap>.report-back", "#round-2 h1"), [false, true, true]); await flat(r); await r.click(".fold"); await r.locator(".side").waitFor();
   }
   await r.locator(".side .rd").nth(1).click(); await r.waitForFunction(() => location.hash === "#round-1"); assert(await r.locator("#round-1 .opt.on").isVisible()); assert(!(await r.locator("#round-2").isVisible())); await flat(r);
