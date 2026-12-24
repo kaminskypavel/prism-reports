@@ -227,6 +227,18 @@ body:not(.folded):has(.side) .round>header:not(:has(.lede))+section{margin-top:1
 }
 @media (min-width:1180px) and (max-width:1399px){body:has(.side) .fold{left:232px}}body.folded:has(.side-h) .fold{left:12px}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}
+/* extra facts: one tile per fact, its answer large over the small question, read at a glance and opened with a click */
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%/2 - 4px,280px),1fr));grid-auto-flow:dense;gap:8px;align-items:start}
+.facts>p{grid-column:1/-1;margin:0;font-size:14px;color:var(--mute)}.facts>details{align-self:stretch;padding:0;border:0;border-radius:12px;background:var(--soft);min-width:0}
+.facts summary{position:relative;display:block;height:100%;box-sizing:border-box;padding:12px 32px 12px 14px;border-radius:12px;font-size:13px;font-weight:400;line-height:1.35;letter-spacing:0;color:var(--mute)}
+[dir=rtl] .facts summary{padding:12px 14px 12px 32px}.facts summary::-webkit-details-marker{display:none}
+.facts summary b{display:block;margin-bottom:3px;font-size:17px;font-weight:600;line-height:1.25;letter-spacing:-.01em;color:var(--ink);overflow-wrap:anywhere}
+.facts summary::after{content:"";position:absolute;top:17px;inset-inline-end:15px;width:6px;height:6px;border:solid var(--faint);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);transition:transform .2s}
+@media (hover:hover){.facts summary::after{opacity:0}.facts summary:is(:hover,:focus-visible)::after,.facts [open]>summary::after{opacity:1}.facts summary:hover{background:var(--track)}}
+.facts>[open]{grid-column:1/-1}.facts>[open] summary{height:auto;margin:0}.facts>[open] summary::after{transform:translateY(3px) rotate(225deg)}
+.facts>details>:not(summary){margin-inline:14px}.facts>details>:last-child:not(summary){margin-bottom:14px}
+.facts~details{padding:14px 0 0;border:0!important}.facts~details summary{width:fit-content;list-style:none;font-size:14px;font-weight:400;color:var(--mute);text-decoration:underline;text-decoration-color:var(--edge);text-underline-offset:3px}.facts~details summary::-webkit-details-marker{display:none}
+@media (prefers-reduced-motion:reduce){.facts summary::after{transition:none}}
 /* end of the template. A page's own rules go below this line */
 </style>
 </head>
@@ -248,9 +260,11 @@ body:not(.folded):has(.side) .round>header:not(:has(.lede))+section{margin-top:1
     <ul class="list"><li>The price stays flat in year two</li><li>We can leave with 30 days notice</li></ul>
   </section>
 
-  <!-- everything else is folded. The demos below show the components; keep what the page needs, delete the rest. -->
+  <!-- everything else at a glance: one tile per fact, its answer in bold (5 words max) over the small question it answers. The proof is inside, for a click.
+       Only method, sources and notes go in one plain fold after the tiles. The demos show the components; keep what the page needs, delete the rest. -->
   <section id="more">
-    <details><summary>How it works</summary>
+    <div class="facts"><p>Good to know</p>
+    <details><summary><b>Option A, $40</b> Which host is cheapest?</summary>
       <div class="cols">
         <div class="panel"><div class="ph">Chart label</div>
           <div class="rb on"><div class="l">Option A<small>note</small></div><div class="t"><i style="width:30%"></i></div><div class="v">$40</div></div>
@@ -273,12 +287,13 @@ body:not(.folded):has(.side) .round>header:not(:has(.lede))+section{margin-top:1
       </div>
       <div class="grid" style="margin-top:14px"><div class="good"><b>Works</b><small>tinted card, ink text</small></div><div class="warn"><b>Caution</b><small>why</small></div><div class="dead"><b>Closed</b><small>red outline</small></div></div>
     </details>
-    <details><summary>Everyone on the list · 2 rows</summary>
+    <details><summary><b>One of two</b> Who still works there?</summary>
       <table data-filter><thead><tr><th>Person</th><th data-facet>Status</th><th>Since</th></tr></thead><tbody>
         <tr><td><div class="who"><span class="av">AB</span><span><b>Ada Byron</b><small>Role at company</small></span></div></td><td><span class="chip good">Left</span></td><td data-sort="2013">2013-16</td></tr>
         <tr><td><div class="who"><span class="av">CD</span><span><b>Cy Dalton</b><small>Role at company</small></span></div></td><td><span class="chip">Still there</span></td><td data-sort="2019">2019-now</td></tr>
       </tbody></table>
     </details>
+    </div>
     <details><summary>Method and sources</summary><div class="src"><a href="https://example.com">Source</a></div></details>
   </section>
 </div>

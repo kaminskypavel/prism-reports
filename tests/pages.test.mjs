@@ -101,7 +101,9 @@ async function chat() { // an answer given in chat closes its question and ticks
 async function read(w, h) {
   const p = await open(`file://${join(root, "templates/daylight-report.html")}`, w, h);
   assert(await p.evaluate(() => parseFloat(getComputedStyle(document.querySelector(".lede")).fontSize) > 1.5 * parseFloat(getComputedStyle(document.querySelector("h1")).fontSize))); // the answer leads
-  await p.click("summary >> nth=1"); await p.click("th:nth-child(3)"); await p.click("th:nth-child(3)"); assert.match(await p.textContent("tbody tr"), /Cy Dalton/);
+  const tile = (n) => p.locator(".facts>details").nth(n), size = async (n) => (await tile(n).boundingBox()); // tiles side by side with the answer in sight; an open one takes the whole row
+  const [t0, t1] = [await size(0), await size(1)]; assert(t0.y === t1.y && t1.x > t0.x + t0.width); assert(await p.locator(".facts summary b").first().isVisible());
+  await p.click("summary >> nth=1"); assert((await size(1)).width > 1.9 * t1.width); await p.click("th:nth-child(3)"); await p.click("th:nth-child(3)"); assert.match(await p.textContent("tbody tr"), /Cy Dalton/);
   await p.click("summary >> nth=0"); await p.locator(".rb[data-tip]").scrollIntoViewIfNeeded(); await p.waitForTimeout(500);
   await p.locator(".rb[data-tip]").hover(); assert.match(await p.textContent(".tip:visible"), /What: /); await flat(p); assert.deepEqual(p.errors, []); await p.close();
 }
@@ -111,8 +113,10 @@ async function check() { // the checker: placeholders, said twice, empty round n
   const real = (s) => s.replace(/(Report|Decision) title/, "Hosting").replace('"Theme"', '"Money"').replace('"Topic"', '"Hosting"').replace('"What is true now"', '"Two terms left"').replace("YYYY-MM-DD HH:MM", "2026-01-02 10:00").replace('"Model name"', '"Opus"').replace('"effort"', '"high"');
   const docs = join(dir, "docs"); mkdirSync(docs); const put = (n, s) => { writeFileSync(join(docs, n), s); return join(docs, n); };
   const bad = real(template("decision-page")).replace(">Where to start</a>", ">Round 1</a>").replace("</header>", '</header><div class="cta"><p class="one">Decided: answer 3 questions, then <span class="verb">Send</span></p></div>');
+  const bare = real(template("daylight-report")).replace('<div class="facts"><p>Good to know</p>', "<div>").replace("<b>One of two</b> Who", "Who"), mute = real(template("daylight-report")).replace("<b>One of two</b> Who", "Who");
   put("other.html", '<a href="good.html#round-1">a</a><a href="good.html#round-9">b</a>');
-  const [t, good, twice, rep] = await Promise.all([node(join(root, "templates/daylight-report.html")), node(put("good.html", real(template("decision-page")))), node(put("bad.html", bad)), node(put("rep.html", real(template("daylight-report"))))]);
+  const [t, good, twice, rep, folds, tile] = await Promise.all([node(join(root, "templates/daylight-report.html")), node(put("good.html", real(template("decision-page")))), node(put("bad.html", bad)), node(put("rep.html", real(template("daylight-report")))), node(put("bare.html", bare)), node(put("mute.html", mute))]);
+  assert.match(folds.out, /folds: 3 plain folds/); assert.match(tile.out, /tile: "Who still works there\?" needs its answer/);
   assert.match(t.out, /report-theme[^]*report-date[^]*report-model[^]*report-effort/); assert.equal(rep.code, 0, rep.out);
   assert.match(good.out, /#round-9 here/); assert.doesNotMatch(good.out, /#round-1 here|budget|twice|rounds:|question:/); assert.match(twice.out, /says nothing/); assert.match(twice.out, /answer and send[^]*repeats the decision/);
 }

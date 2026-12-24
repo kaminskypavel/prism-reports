@@ -7,7 +7,17 @@ What the reader needs to move, and nothing that only shows work was done. It rea
 1. **Header**: the question small (`h1`), then the answer huge, the way you would say it out loud (`.lede`, 15 words max): "Yes, once Dana confirms two terms."
 2. **One thing** (`.cta` > `p.one`): the single move, 15 words max, one per report. A link is a button: `<p class="one"><a class="go" href="...">Send Dana the contract</a></p>`. Anything else is the framed block: `p.one-h` "One thing", then the words in `<mark>`, and 0-3 steps (`ol.next`, 14 words max each) only when the move has steps. Pick it by what changes the reader's next move: a pending question beats a status, a blocker beats a win. A pick is a button to the decision page. It never says the answer again; when nothing is left to do, leave it out of a decided round.
 3. **What the move needs**: one to three short sections with a plain h2 and a `ul.list`, one plain line per item. One picture or chart may stay open when it is the answer (`figure` with a caption that says what it shows).
-4. **Everything else, folded** (`<details>`): how it works, evidence, tables, method, sources, runs. The summary names what is inside. Never `open`.
+4. **Everything else, at a glance** (`.facts`): one tile per fact, its answer in bold (5 words max) over the small question it answers. The user reads the tiles in seconds and opens none of them, so the finding is on the tile and the proof (lines, table, chart) inside. Six tiles or so, what matters most first; more means some are not worth a tile. What could change the move or the pick is not a tile: it stays open above, in a line or two.
+
+   ```html
+   <div class="facts"><p>Good to know</p>
+     <details><summary><b>Never tested</b> Would anyone pay $99?</summary><ul class="list">...</ul></details>
+     <details><summary><b>Slower or pricier</b> Other ways to find shops?</summary><table>...</table></details>
+   </div>
+   <details><summary>Method and sources</summary>...</details>
+   ```
+
+   Method, sources, runs and notes share the one plain `<details>` after the tiles. Never `open`, never a list of bare titles ("How it works", "Risks").
 5. **The last line** (`.sub`): links to related pages. The script adds date, model and effort from the head.
 
 A report shows 150 words at most before anything is unfolded (charts, tables and panels do not count); `body.short` keeps it in one narrow column. A page whose answer is a table or a diagram drops `short` and shows that one thing wide.
@@ -28,7 +38,7 @@ A decision page has its own order: [decisions-and-iterations.md](decisions-and-i
 
 ## Components (all in the report template)
 
-- `.lede`, `.cta` with `.one` and `a.go` (the move as a button) or `.one-h` + `<mark>` (the framed One thing), `ol.next`, `ul.list`, `figure`, `details`, `nav.toc` (section links, only on a long report). `.stats` / `.stat`: number cards, rare.
+- `.lede`, `.cta` with `.one` and `a.go` (the move as a button) or `.one-h` + `<mark>` (the framed One thing), `ol.next`, `ul.list`, `figure`, `.facts` (tiles for the extra facts), `details`, `nav.toc` (section links, only on a long report). `.stats` / `.stat`: number cards, rare.
 - `.chip` with `.good` `.warn` `.bad` (`.plain` drops the dot): status in a table cell; next to an h2 it is the verdict, set large.
 - `.who`: avatar (photo or initials) + name + role, for people in cards and table cells.
 - `.cols` (2-up), `.panel`, `.ph` chart title, `.cap` caption, `.note` soft callout.

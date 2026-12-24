@@ -371,6 +371,18 @@ body:not(.folded):has(.side) .round>header:not(:has(.lede))+section{margin-top:1
 }
 @media (min-width:1180px) and (max-width:1399px){body:has(.side) .fold{left:232px}}body.folded:has(.side-h) .fold{left:12px}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.18s}
+/* extra facts: one tile per fact, its answer large over the small question, read at a glance and opened with a click */
+.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%/2 - 4px,280px),1fr));grid-auto-flow:dense;gap:8px;align-items:start}
+.facts>p{grid-column:1/-1;margin:0;font-size:14px;color:var(--mute)}.facts>details{align-self:stretch;padding:0;border:0;border-radius:12px;background:var(--soft);min-width:0}
+.facts summary{position:relative;display:block;height:100%;box-sizing:border-box;padding:12px 32px 12px 14px;border-radius:12px;font-size:13px;font-weight:400;line-height:1.35;letter-spacing:0;color:var(--mute)}
+[dir=rtl] .facts summary{padding:12px 14px 12px 32px}.facts summary::-webkit-details-marker{display:none}
+.facts summary b{display:block;margin-bottom:3px;font-size:17px;font-weight:600;line-height:1.25;letter-spacing:-.01em;color:var(--ink);overflow-wrap:anywhere}
+.facts summary::after{content:"";position:absolute;top:17px;inset-inline-end:15px;width:6px;height:6px;border:solid var(--faint);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);transition:transform .2s}
+@media (hover:hover){.facts summary::after{opacity:0}.facts summary:is(:hover,:focus-visible)::after,.facts [open]>summary::after{opacity:1}.facts summary:hover{background:var(--track)}}
+.facts>[open]{grid-column:1/-1}.facts>[open] summary{height:auto;margin:0}.facts>[open] summary::after{transform:translateY(3px) rotate(225deg)}
+.facts>details>:not(summary){margin-inline:14px}.facts>details>:last-child:not(summary){margin-bottom:14px}
+.facts~details{padding:14px 0 0;border:0!important}.facts~details summary{width:fit-content;list-style:none;font-size:14px;font-weight:400;color:var(--mute);text-decoration:underline;text-decoration-color:var(--edge);text-underline-offset:3px}.facts~details summary::-webkit-details-marker{display:none}
+@media (prefers-reduced-motion:reduce){.facts summary::after{transition:none}}
 /* end of the template. A page's own rules go below this line */
 </style>
 </head>

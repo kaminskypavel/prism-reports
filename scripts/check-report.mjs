@@ -76,6 +76,14 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
         while (w.nextNode()) open += w.currentNode.textContent.split(/\s+/).filter((x) => /[\p{L}\p{N}]/u.test(x)).length;
         if (open > 150) out.push(`budget: ${open} words show before anything is unfolded, cap 150; fold what the move does not need, or cut it`);
       }
+      // extra facts are read at a glance: each fold is a tile with its answer, and only one plain fold (method, sources, notes) comes after them
+      const bare = own("details", root).filter((d) => !d.parentElement.closest(".facts,.opt,details")), said = (el) => el.textContent.trim().replace(/\s+/g, " ");
+      if (bare.length > 1) out.push(`folds: ${bare.length} plain folds (${bare.slice(0, 3).map((d) => `"${said(d.querySelector("summary") || d).slice(0, 40)}"`).join(", ")}); make each fact a tile in .facts with its answer in bold, and keep one fold for method and sources`);
+      for (const s of own(".facts>details>summary", root)) {
+        const b = s.querySelector("b");
+        if (!b || said(b).endsWith("?") || said(b) === said(s)) out.push(`tile: "${said(s).slice(0, 60)}" needs its answer in <b> and then the question`);
+        else if (said(b).split(" ").length > 5) out.push(`tile: the answer "${said(b).slice(0, 60)}" is over 5 words`);
+      }
       const n = own(".cta .one", root).length;
       const where = root === document ? "the page" : `round #${root.id}`, options = root.querySelector(".opts"), one = own(".cta .one", root)[0]?.textContent.trim() || "";
       if (options ? n > 1 : n !== 1) out.push(`budget: ${where} needs ${options ? "at most" : "exactly"} one .cta p.one (the One thing), found ${n}`);
