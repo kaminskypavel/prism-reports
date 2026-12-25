@@ -349,6 +349,8 @@ section:has(.opts[data-q]) h2{font-size:32px!important;font-weight:600!important
 .opts:not([data-q]):has(.opt.on) .opt:not(.on) .opt-h b{font-weight:500;color:var(--mute)}.opts:not([data-q]):has(.opt.on) .opt:not(.on)>p b{font-size:14px;font-weight:500;color:var(--mute)}
 /* a note is a quiet line until you write in it; a question without cards is answered in words, so there it is a box. Next appears once you have answered */
 .qnote{border-color:transparent;padding-left:30px;background-position:6px 14px}.qnote:hover{border-color:transparent;background-color:var(--soft)}.qnote:focus{min-height:92px}
+/* several picks: every card has its own note, a quiet line at its foot */
+.opt .qnote{margin:auto 0 -6px;width:calc(100% + 12px);margin-inline:-6px;min-height:40px;cursor:text}.opt .qnote:focus{min-height:64px}.opt .pics{margin:0}.opt>.note{margin:auto 0 0}
 .opts:not(:has(.opt)){display:none}.opts:not(:has(.opt))+.qnote{min-height:92px;margin-top:18px;border-color:var(--edge)}
 .gnote{margin-top:44px;padding:0;border:0}.gnote.one{display:none}.gnote label{font-size:18px}.gnote .qnote{min-height:46px;margin-left:-6px}.gnote .qnote:focus{min-height:110px}
 .next-q:not(.ready,.send,.sb-no),.next-q kbd,.side .wiz-h,.wiz.few{display:none!important}.side .wiz .wa{white-space:nowrap}
@@ -667,6 +669,7 @@ if (location.protocol.startsWith("http")) (() => {
         const inChat = !row && !a?.keys?.length && [o.dataset.name, o.dataset.key, `${o.dataset.key}. ${o.dataset.name}`].some((x) => x && [a?.a, ...(a?.a || "").split(", ")].includes(x)); // answered in chat: no keys, only words
         o.classList.toggle("on", inChat || !!a?.keys?.includes(row ? `${row.dataset.row}: ${o.dataset.key}` : o.dataset.key));
         o.querySelector(".pick")?.remove();
+        if (!row && a?.notes?.[o.dataset.key]) o.append(add("p", "note", a.notes[o.dataset.key]));
       }
       for (const row of g.querySelectorAll(".row[data-row]")) { // the open question's script lays rows out; a closed one gets the same two columns
         const h = add("div", "row-h", ""), t = add("div", "row-t", "");
@@ -674,7 +677,7 @@ if (location.protocol.startsWith("http")) (() => {
         t.append(...row.children);
         row.append(h, t);
       }
-      const said = a?.a?.replace(/(^|, )[A-Z]\. /g, "$1"), chip = add("span", said ? "chip good" : "chip", said || (a?.note ? "Answered in a note" : "No answer"));
+      const said = a?.a?.replace(/(^|, )[A-Z]\. /g, "$1"), chip = add("span", said ? "chip good" : "chip", said || (a?.note || a?.notes ? "Answered in a note" : "No answer"));
       const dh = first || add("div", "dh", "");
       dh.append(chip);
       if (!first) g.before(dh);
@@ -771,7 +774,7 @@ if (location.protocol.startsWith("http")) (() => {
 })();
 /* Answers: every .opts[data-q] is one question (add data-multi to allow several picks); its .opt[data-key][data-name] cards have Pick buttons.
    data-rows instead: .row[data-row] groups of small .opt tiles, one pick per row (approve a set item by item), plus a Redo tile and a note per row.
-   Each question gets a note box (multi-select ones also a Select all bar), and the last one is followed by a general note, "Anything else?".
+   Each question gets a note box (multi-select ones also a Select all bar and a note on every card), and the last one is followed by a general note, "Anything else?".
    A docked step list (the wizard) tracks them, and focus dims every question but the one on screen. The Copy results button in the sticky nav copies every answer as one block to paste back in the chat.
    Served by scripts/collect-answers.py (it answers GET /__prism), it becomes Send results: one click posts the answers to the waiting
    agent, nothing to paste; the tab stays and reloads itself when the next round lands. Answers are remembered per page. */
@@ -787,13 +790,15 @@ if (location.protocol.startsWith("http")) (() => {
   try { saved = JSON.parse(localStorage.getItem(store)) || {}; } catch {}
   const title = (document.querySelector("h1")?.textContent || document.title).trim();
   const picks = (g) => [...g.querySelectorAll(".opt.on")];
-  const notes = new Map(), bars = new Map(), rnotes = new Map(); // question -> its note box / its bar; row -> its note box
+  const notes = new Map(), bars = new Map(), rnotes = new Map(), onotes = new Map(); // question -> its note box / its bar; row -> its note box; card of a multi-select -> its note box
   const note = (g) => notes.get(g).value.trim();
   const flat = (t) => t.replace(/\s*\n\s*/g, " / "); // one line per answer in the results
   const rowsOf = (g) => [...g.querySelectorAll(".row[data-row]")];
   const rowOf = (o) => o.closest(".row[data-row]");
   const id = (o) => (rowOf(o) ? `${rowOf(o).dataset.row}: ${o.dataset.key}` : o.dataset.key); // saved pick
-  const done = (g) => (rowsOf(g).length ? rowsOf(g).every((r) => r.querySelector(".opt.on")) : picks(g).length > 0 || !!said(notes.get(g))); // words are an answer too
+  const done = (g) => (rowsOf(g).length ? rowsOf(g).every((r) => r.querySelector(".opt.on")) : picks(g).length > 0 || !!said(notes.get(g)) || noted(g).length > 0); // words are an answer too
+  const onote = (o) => (onotes.has(o) ? said(onotes.get(o)) : "");
+  const noted = (g) => choices(g).filter(onote);
   const answered = () => qs.filter(done).length;
   let live = false;
   const verb = () => (live ? "Send results" : "Copy results");
@@ -833,6 +838,7 @@ if (location.protocol.startsWith("http")) (() => {
     label();
     const all = Object.fromEntries(qs.map((g) => [g.dataset.q, {
       picks: picks(g).map(id), note: note(g),
+      opts: Object.fromEntries(choices(g).filter((o) => onotes.has(o)).map((o) => [id(o), onotes.get(o).value.trim()])),
       rows: Object.fromEntries(rowsOf(g).map((r) => [r.dataset.row, rnotes.get(r).value.trim()])),
     }]));
     try { localStorage.setItem(store, JSON.stringify({ ...all, __page: { note: general.value.trim() } })); } catch {}
@@ -892,7 +898,7 @@ if (location.protocol.startsWith("http")) (() => {
   };
   for (const g of qs) {
     const s = saved[g.dataset.q] || {};
-    const box = noteBox(s.note, words(g) ? g.dataset.q : `Note on: ${g.dataset.q}`, words(g) ? "Write your answer, or paste a picture" : "Add a note, or paste a picture");
+    const box = noteBox(s.note, words(g) ? g.dataset.q : `Note on: ${g.dataset.q}`, words(g) ? "Write your answer, or paste a picture" : g.hasAttribute("data-multi") ? "Add a note on the whole question" : "Add a note, or paste a picture");
     notes.set(g, box);
     g.after(box);
     for (const r of rowsOf(g)) { // row picks: name and Add note on the left, the tiles plus a Redo tile, the row's note under them
@@ -921,7 +927,12 @@ if (location.protocol.startsWith("http")) (() => {
         save();
         motion();
       });
-      o.addEventListener("click", (e) => { if (!e.target.closest("a, button, textarea")) b.click(); }); // the whole card picks
+      o.addEventListener("click", (e) => { if (!e.target.closest("a, button, textarea, .pics")) b.click(); }); // the whole card picks
+      if (g.hasAttribute("data-multi") && !rowOf(o)) { // picked or not, so "not now, because" has a place too
+        const t = noteBox((s.opts || {})[id(o)], `Note on: ${o.dataset.name || o.dataset.key}`, "Add a note");
+        o.append(t);
+        onotes.set(o, t);
+      }
     }
     if (g.hasAttribute("data-multi") || rowsOf(g).length) {
       const bar = Object.assign(document.createElement("div"), { className: "qbar" });
@@ -957,7 +968,10 @@ if (location.protocol.startsWith("http")) (() => {
     return `${r.dataset.row}: ${o ? tname(o) : "no pick"}${full && n ? ` (note: ${n})` : ""}`;
   };
   const answer = (g) => (rowsOf(g).length ? (picks(g).length ? [rowsOf(g).map((r) => row(r, true)).join("; ")] : [])
-    : picks(g).map((o) => (o.dataset.name ? `${o.dataset.key} (${o.dataset.name})` : o.dataset.key)));
+    : [...picks(g), ...noted(g).filter((o) => !o.classList.contains("on"))].map((o) => { // "A (Welcome) [note: shorter]", and a card with only a note: "not picked"
+      const n = onote(o), more = [o.classList.contains("on") ? "" : "not picked", n && `note: ${n}`].filter(Boolean).join(", ");
+      return (o.dataset.name ? `${o.dataset.key} (${o.dataset.name})` : o.dataset.key) + (more && ` [${more}]`);
+    }));
   const named = (g) => words(g) ? said(notes.get(g)) : (rowsOf(g).length ? rowsOf(g).filter((r) => r.querySelector(".opt.on")).map((r) => row(r)) : picks(g).map(tname)).join(", ");
   const plane = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 1.5 7 9M14.5 1.5 10 14.5 7 9 1.5 6z"/></svg>';
   const arrow = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10M3.5 8.5 8 13l4.5-4.5"/></svg>';
@@ -1061,7 +1075,7 @@ if (location.protocol.startsWith("http")) (() => {
       sending = true;
       const b64 = (f) => new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result.split(",")[1]); r.readAsDataURL(f); });
       const images = await Promise.all([...pics.values()].flat().map(async (p) => ({ name: p.name, data: await b64(p.file) })));
-      const answers = qs.map((g) => ({ q: g.dataset.q, a: rowsOf(g).length ? answer(g).join("; ") : named(g), keys: picks(g).map(id), note: words(g) ? "" : said(notes.get(g)) }));
+      const answers = qs.map((g) => ({ q: g.dataset.q, a: rowsOf(g).length ? answer(g).join("; ") : named(g), keys: picks(g).map(id), note: words(g) ? "" : said(notes.get(g)), ...(noted(g).length && { notes: Object.fromEntries(noted(g).map((o) => [id(o), onote(o)])) }) }));
       const body = JSON.stringify({ text: t, images, round, answers, note: said(general) }); // the server saves images to a temp folder, puts their paths in the text, and writes the answers into the page
       live = await fetch("/__prism", { method: "POST", headers: { "Content-Type": "application/json" }, body }).then((r) => r.ok, () => false);
       sending = false;

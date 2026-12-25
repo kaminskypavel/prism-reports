@@ -45,17 +45,20 @@ async function decide(w, h) {
   await p.waitForSelector(".pic img"); await enter(p); // on to the second question, its first card has the focus
   assert.equal(await p.evaluate(() => document.activeElement.closest(".opt")?.dataset.name), "Welcome");
   await p.keyboard.press("Space"); await q(1).locator(".opt").nth(1).locator("p").click(); assert.equal(await q(1).locator(".opt.on").count(), 2);
-  await p.locator(".qnote").nth(2).fill("Go now"); assert.equal((await send.textContent()).trim(), "Send results"); await flat(p); // words are an answer: nothing left to count
+  const own = (n) => q(1).locator(".opt").nth(n).locator(".qnote"); assert.equal(await p.locator(".opt .qnote").count(), 3); // several picks: a note on every card, and writing it does not pick
+  await own(0).click(); await own(0).fill("shorter text"); await own(2).fill("later"); assert.equal(await q(1).locator(".opt.on").count(), 2);
+  await p.locator("#round-2-label .opts+.qnote").fill("Go now"); assert.equal((await send.textContent()).trim(), "Send results"); await flat(p); // words are an answer: nothing left to count
   if (w > 1000) assert.equal(await p.locator(".side .wiz li.done").count(), 3);
   await enter(p); await enter(p); // the general note, then Send, without a question in between
   await p.waitForFunction(() => /^Sent/.test(document.querySelector(".copy-all").textContent)); await p.locator(".close-tab").waitFor();
   await Promise.all([p.waitForEvent("close"), enter(p).catch(() => {})]); // sent: the next Cmd+Enter closes the tab
   const out = await end();
   assert.match(out, /1\. .*: B \(Everything at once\)\. Note: closer to this \[image: (.+?)\]/); assert(existsSync(out.match(/\[image: (.+?)\]/)[1]));
-  assert.match(out, /2\. .*: A \(Welcome\), B \(First result\)/); assert.match(out, /3\. .*: Go now$/m); assert.match(readFileSync(file, "utf8"), /id="prism-picks">\{"round-2"/);
+  assert.match(out, /2\. .*: A \(Welcome\) \[note: shorter text\], B \(First result\), C \(Tips\) \[not picked, note: later\]/); assert.match(out, /3\. .*: Go now$/m); assert.match(readFileSync(file, "utf8"), /id="prism-picks">\{"round-2"/);
   // reopened, the page shows what was decided: every option still there, the picked ones marked, nothing to press
   const r = await open(`file://${file}`, w, h);
   assert.deepEqual(await r.locator("#round-2 .dh .chip").allTextContents(), ["Everything at once", "Welcome, First result", "Go now"]);
+  assert.deepEqual(await r.locator("#round-2 .opt>.note").allTextContents(), ["shorter text", "later"]); // each card keeps its note
   assert.equal(await r.locator("#round-2 .opt").count(), 5); assert.equal(await r.locator("#round-2 .opt.on").count(), 3); assert.equal(await r.locator(".pick:visible,.copy-all,.qnote").count(), 0);
   if (w < 1000) await r.click(".now"); // the list of rounds: a panel on phones
   assert.match(await r.locator(".side li").nth(0).textContent(), /Sign-up screen.*Everything at once/); assert.match(await r.locator(".side li").nth(1).textContent(), /Where to start.*The form/);

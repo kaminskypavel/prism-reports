@@ -98,7 +98,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     const number = (t) => /[$₪€£]\s?\d|\d\s?%|\d\s?[KMB]\b|(?<![\p{L}\d.,-])(?:\d{2,}|\d{1,3}(?:,\d{3})+)\+?\s+(?!(?:sec|second|min|minute|hour|day|week|month|year|px|pixel|word)s?\b|(?:שניות|דקות|שעות|ימים|יום|שבועות|חודשים|שנים|שנה)(?!\p{L}))\p{L}{2,}/u
       .test(t.replace(/\d{4}-\d\d-\d\d|\d{1,2}:\d\d|\bv?\d+\.\d+\.\d+\b|#\d+|(?<![$₪€£\d.,])(?:19|20)\d\d(?![\d%,])|\b\d{1,2}(?:st|nd|rd|th)?\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*|\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2}\b|\b(?:page|round|step|line|version)\s+\d+/gi, " "));
     const seen = (sel) => own(sel, now).filter((el) => !el.closest("details:not([open])>:not(summary)") && !el.matches(".from"));
-    const naked = [...seen(".lede,.list>li,.opt>p,.facts>details>summary"), ...seen("table,.panel,figure").filter((el) => !el.parentElement.closest("table,.panel,figure"))]
+    const naked = [...seen(".lede,.list>li,.opt>p:not(.note),.facts>details>summary"), ...seen("table,.panel,figure").filter((el) => !el.parentElement.closest("table,.panel,figure"))]
       .filter((el) => number(bareText(el.matches("summary") ? el.querySelector("b") || el : el)) && !sourced(el) && !sourced(el.nextElementSibling?.matches(".from") ? el.nextElementSibling : null) && !(el.closest(".tscroll,.cols")?.nextElementSibling?.matches(".from")));
     for (const el of naked.slice(0, 6)) out.push(`source: "${bareText(el).trim().replace(/\s+/g, " ").slice(0, 60)}" has a number and no .from line; say where it came from, "Worked out" from what, or "Guess" and why`);
     if (naked.length > 6) out.push(`source: ${naked.length - 6} more numbers without a source`);
@@ -110,7 +110,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     for (const g of document.querySelectorAll(".opts[data-q]")) { const h = g.closest("section")?.querySelector("h2")?.textContent.trim(); if (h && g.closest("section").querySelectorAll(".opts[data-q]").length === 1 && h !== g.dataset.q) out.push(`question: the heading "${h}" and data-q "${g.dataset.q}" differ; the answer comes back under data-q`); }
     for (const i of document.images) if (i.getAttribute("src") && i.complete && !i.naturalWidth) out.push(`picture missing: ${i.getAttribute("src")}`);
     for (const t of rounds.slice(1)) if (t.querySelector(".opts[data-q]")) out.push(`rounds: questions live on the first (newest) round only, found some in #${t.id}`);
-    for (const [sel, cap] of [[".one", 15], [".lede", 15], [".next li", 14], [".thesis", 20], [".opt>p", 20], [".pc li", 10], ["nav.rounds>a", 5], [".opts[data-q] .opt-h b", 9], ["section:has(.opts[data-q]) h2", 12]])
+    for (const [sel, cap] of [[".one", 15], [".lede", 15], [".next li", 14], [".thesis", 20], [".opt>p:not(.note)", 20], [".pc li", 10], ["nav.rounds>a", 5], [".opts[data-q] .opt-h b", 9], ["section:has(.opts[data-q]) h2", 12]])
       for (const el of own(sel, sel.startsWith("nav") ? document : document.querySelector(".round") || document)) if (!el.matches(".from") && words(el) > cap) // older rounds are a record, they stay as they were
         out.push(`budget: ${sel} has ${words(el)} words, cap ${cap}: "${el.textContent.trim().slice(0, 70)}"`);
     // An option's visual sits in its own card: a figure captioned with an option's name, outside the cards, splits the pick from what it picks.

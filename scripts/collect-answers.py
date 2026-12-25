@@ -57,7 +57,7 @@ docs = next((p for p in page.parents if p.name == "docs" and (not root or root i
 root = root or docs
 home = "/" + urllib.parse.quote(page.relative_to(root).as_posix())
 answers = []
-sent = None  # the picks as data: {"round": ..., "answers": [{"q", "a", "keys", "note"}], "note": ...}
+sent = None  # the picks as data: {"round": ..., "answers": [{"q", "a", "keys", "note", "notes": {card key: note}}], "note": ...}
 boot = f"{os.getpid()}-{time.time_ns()}"
 polled = threading.Event()
 names = {"127.0.0.1", "localhost"}  # the hosts this server answers to; its tailnet names join once the page is shared
@@ -178,7 +178,7 @@ def close_page(d):
     old = re.search(r'<script type="application/json" id="prism-picks">(.*?)</script>\n?', src, re.S)
     data = json.loads(old.group(1)) if old else {}
     mine = data.setdefault(d.get("round") or "page", {"answers": []})
-    new = [{k: a.get(k) for k in ("q", "a", "keys", "note")} for a in d["answers"] if a.get("a") or a.get("note")]
+    new = [{**{k: a.get(k) for k in ("q", "a", "keys", "note")}, **({"notes": a["notes"]} if a.get("notes") else {})} for a in d["answers"] if a.get("a") or a.get("note") or a.get("notes")]
     asked = {a["q"] for a in new}
     mine.update(at=time.strftime("%Y-%m-%d %H:%M"), answers=[a for a in mine["answers"] if a["q"] not in asked] + new, note=d.get("note") or "")
     if old:
