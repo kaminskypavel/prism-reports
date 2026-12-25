@@ -18,7 +18,20 @@ What the reader needs to move, and nothing that only shows work was done. It rea
    ```
 
    Method, sources, runs and notes share the one plain `<details>` after the tiles. Never `open`, never a list of bare titles ("How it works", "Risks").
-5. **The last line** (`.sub`): links to related pages. The script adds date, model and effort from the head.
+5. **Where a number comes from** (`.from`): a small line right under every number and every claim the answer rests on, 14 words max, always in sight. It does not count in the 150 words.
+
+   ```html
+   <p class="lede">Yes. Sundays should leave about $1,750 a month.</p>
+   <p class="from">Worked out from the four numbers below. <b class="guess">One is a guess.</b></p>
+   <ul class="list">
+     <li><b>90 customers</b> each Sunday <span class="from"><b class="guess">Guess</b>, between Monday's 60 and Saturday's 120</span></li>
+     <li><b>$380</b> for staff <span class="from"><b>Worked out</b>, two people, 8 hours, last month's pay slips</span></li>
+     <li><b>$14</b> from each customer <span class="from"><a href="till.csv">Till export</a>, October to December</span></li>
+   </ul>
+   ```
+
+   Three kinds: a named source with its date or range (looked up), `Worked out` (calculated from looked-up numbers), `Guess` (assumed, in orange). A calculation that uses a guess says so. Not sure which one it is: a guess. Guesses first in their list. On a tile it goes inside the `summary`; in a table under the value in its cell, never in a last column that a phone scrolls away; one source for a whole table or chart is one line under it. How a source was read (query, files, limits) stays in "Method and sources".
+6. **The last line** (`.sub`): links to related pages. The script adds date, model and effort from the head.
 
 A report shows 150 words at most before anything is unfolded (charts, tables and panels do not count); `body.short` keeps it in one narrow column. A page whose answer is a table or a diagram drops `short` and shows that one thing wide.
 
@@ -30,7 +43,7 @@ A decision page has its own order: [decisions-and-iterations.md](decisions-and-i
 
 - White page and surfaces, ink `#0D0E10`, muted `#5D6068`, hairlines `#E3E3E6`, soft fills `#F6F6F7`. One highlight, violet `#6A48F2` with its tints (`--accent`, `--accent-tint`, `--good`, `--good-tint`, `--mark`): what is picked, decided, recommended or first. Nothing else is violet.
 - Type leads the eye: the answer 42px, a decided answer or an open question 32px, a section title 26px, option names 20 to 21px, all weight 600 with tight tracking; the question above an answer 18 to 19px and grey; text 16px, captions and meta 13 to 14px grey. Instrument Sans from the pinned CDN. Nothing below 13px.
-- Amber (`--warn`) and pink (`--bad`) with their tints only for care and risk. Chart series `--c1` to `--c7`, dark enough for white labels.
+- Amber (`--warn`) and pink (`--bad`) with their tints only for care and risk; a guess is amber. Chart series `--c1` to `--c7`, dark enough for white labels.
 - Space and type make the structure: no card around a section, no box in a box. Radius 10 to 16. No shadows.
 - Dark (opt-in only): `<html class="dark">` swaps the same variables.
 - Photos are downscaled and saved once in a folder next to the page (`<page-name>/<photo>.webp`), referenced by relative path; never embed the same photo as a data URI in several places.
@@ -38,7 +51,7 @@ A decision page has its own order: [decisions-and-iterations.md](decisions-and-i
 
 ## Components (all in the report template)
 
-- `.lede`, `.cta` with `.one` and `a.go` (the move as a button) or `.one-h` + `<mark>` (the framed One thing), `ol.next`, `ul.list`, `figure`, `.facts` (tiles for the extra facts), `details`, `nav.toc` (section links, only on a long report). `.stats` / `.stat`: number cards, rare.
+- `.lede`, `.cta` with `.one` and `a.go` (the move as a button) or `.one-h` + `<mark>` (the framed One thing), `ol.next`, `ul.list`, `figure`, `.facts` (tiles for the extra facts), `.from` with `b.guess` (where a number comes from), `details`, `nav.toc` (section links, only on a long report). `.stats` / `.stat`: number cards, rare.
 - `.chip` with `.good` `.warn` `.bad` (`.plain` drops the dot): status in a table cell; next to an h2 it is the verdict, set large.
 - `.who`: avatar (photo or initials) + name + role, for people in cards and table cells.
 - `.cols` (2-up), `.panel`, `.ph` chart title, `.cap` caption, `.note` soft callout.

@@ -36,8 +36,9 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   // Goldfish budget on prism pages (they have a .cta): exactly one One thing, and short lines above the fold.
   if (w > 500) errors.push(...await page.evaluate(() => {
     const D = document.getElementById("page") && JSON.parse(document.getElementById("page").textContent); // a decision page
-    if (!D && !document.querySelector(".cta")) return [];
-    const words = (el) => el.textContent.split(/\s+/).filter((x) => /[\p{L}\p{N}]/u.test(x)).length;
+    if (!D && !document.querySelector(".cta,.opts[data-q]")) return [];
+    const bareText = (el) => { const c = el.cloneNode(true); for (const f of c.querySelectorAll(".from")) f.remove(); return c.textContent; }; // without its source lines
+    const words = (el) => bareText(el).split(/\s+/).filter((x) => /[\p{L}\p{N}]/u.test(x)).length;
     const own = (sel, root = document) => [...root.querySelectorAll(sel)].filter((el) => !el.closest(".preview")); // previews show the product, not the page
     const out = [];
     const rounds = [...document.querySelectorAll(".round[id]")]; // rounds as tabs: one One thing per round
@@ -71,7 +72,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
       if (root.id === "decided") continue; // the wall: tiles only
       if (own(".stat", root).length > 2) out.push(`numbers: ${own(".stat", root).length} stat cards; keep a number only when it changes the move (2 at most)`);
       if (!document.querySelector(".opts")) { // a report: what shows before anything is unfolded. Pictures, charts and tables do not count as words
-        const w = document.createTreeWalker(root === document ? document.body : root, NodeFilter.SHOW_TEXT, (t) => (t.parentElement.closest("details:not([open])>:not(summary),nav,svg,table,.mx,.panel,.preview,.tip,.report-back,script,style") ? 2 : 1));
+        const w = document.createTreeWalker(root === document ? document.body : root, NodeFilter.SHOW_TEXT, (t) => (t.parentElement.closest("details:not([open])>:not(summary),nav,svg,table,.mx,.panel,.preview,.tip,.from,.report-back,script,style") ? 2 : 1));
         let open = 0;
         while (w.nextNode()) open += w.currentNode.textContent.split(/\s+/).filter((x) => /[\p{L}\p{N}]/u.test(x)).length;
         if (open > 150) out.push(`budget: ${open} words show before anything is unfolded, cap 150; fold what the move does not need, or cut it`);
@@ -90,6 +91,18 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
       if (options && root.querySelector(".cta .verb")) out.push(`twice: ${where} has a box that says to answer and send; the questions and the Send button say it already`);
       if (/^(decided|approved)\b/i.test(one)) out.push(`twice: the One thing of ${where} repeats the decision; say the next move, or leave it out`);
     }
+    // Every number in sight says where it came from (.from in it or right after it), and a guess the answer rests on is told at the top. Older rounds stay as they were.
+    // ponytail: a pattern, not a reader: it sees money, percent, K/M/B and counts of 10 and up, and skips dates, versions and lengths of time
+    const now = rounds[0] || document, sourced = (el) => el && (el.matches(".from") || el.querySelector(".from") || [...el.querySelectorAll("th")].some((h) => /source|comes? from|how sure/i.test(h.textContent)));
+    const number = (t) => /[$₪€£]\s?\d|\d\s?%|\d\s?[KMB]\b|(?<![\p{L}\d.,-])(?:\d{2,}|\d{1,3}(?:,\d{3})+)\+?\s+(?!(?:sec|second|min|minute|hour|day|week|month|year|px|pixel|word)s?\b|(?:שניות|דקות|שעות|ימים|יום|שבועות|חודשים|שנים|שנה)(?!\p{L}))\p{L}{2,}/u
+      .test(t.replace(/\d{4}-\d\d-\d\d|\d{1,2}:\d\d|\bv?\d+\.\d+\.\d+\b|#\d+|(?<![$₪€£\d.,])(?:19|20)\d\d(?![\d%,])|\b\d{1,2}(?:st|nd|rd|th)?\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*|\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2}\b|\b(?:page|round|step|line|version)\s+\d+/gi, " "));
+    const seen = (sel) => own(sel, now).filter((el) => !el.closest("details:not([open])>:not(summary)") && !el.matches(".from"));
+    const naked = [...seen(".lede,.list>li,.opt>p,.facts>details>summary"), ...seen("table,.panel,figure").filter((el) => !el.parentElement.closest("table,.panel,figure"))]
+      .filter((el) => number(bareText(el.matches("summary") ? el.querySelector("b") || el : el)) && !sourced(el) && !sourced(el.nextElementSibling?.matches(".from") ? el.nextElementSibling : null) && !(el.closest(".tscroll,.cols")?.nextElementSibling?.matches(".from")));
+    for (const el of naked.slice(0, 6)) out.push(`source: "${bareText(el).trim().replace(/\s+/g, " ").slice(0, 60)}" has a number and no .from line; say where it came from, "Worked out" from what, or "Guess" and why`);
+    if (naked.length > 6) out.push(`source: ${naked.length - 6} more numbers without a source`);
+    if (seen(".list .guess,table .guess,.panel .guess").length && now.querySelector(".lede") && !now.querySelector(".lede+.from .guess")) out.push('source: the answer rests on a guess; say so right under it: <p class="from">... <b class="guess">One is a guess.</b></p>');
+    for (const f of own(".from", now)) if (f.textContent.trim().split(/\s+/).length > 14) out.push(`budget: .from is over 14 words: "${f.textContent.trim().slice(0, 70)}"`);
     if (rounds.length && document.querySelectorAll("nav.rounds>a").length !== rounds.length) out.push("rounds: nav.rounds needs one link per div.round");
     if (rounds.length === 1) out.push("rounds: one round needs no list, drop nav.rounds and its div.round wrapper");
     for (const a of document.querySelectorAll("nav.rounds>a")) if (/^round \d+$/i.test(a.textContent.trim())) out.push(`rounds: "${a.textContent.trim()}" says nothing; name it by what the round is about, 2 to 4 words`);
@@ -97,7 +110,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
     for (const i of document.images) if (i.getAttribute("src") && i.complete && !i.naturalWidth) out.push(`picture missing: ${i.getAttribute("src")}`);
     for (const t of rounds.slice(1)) if (t.querySelector(".opts[data-q]")) out.push(`rounds: questions live on the first (newest) round only, found some in #${t.id}`);
     for (const [sel, cap] of [[".one", 15], [".lede", 15], [".next li", 14], [".thesis", 20], [".opt>p", 20], [".pc li", 10], ["nav.rounds>a", 5], [".opts[data-q] .opt-h b", 9], ["section:has(.opts[data-q]) h2", 12]])
-      for (const el of own(sel, sel.startsWith("nav") ? document : document.querySelector(".round") || document)) if (words(el) > cap) // older rounds are a record, they stay as they were
+      for (const el of own(sel, sel.startsWith("nav") ? document : document.querySelector(".round") || document)) if (!el.matches(".from") && words(el) > cap) // older rounds are a record, they stay as they were
         out.push(`budget: ${sel} has ${words(el)} words, cap ${cap}: "${el.textContent.trim().slice(0, 70)}"`);
     // An option's visual sits in its own card: a figure captioned with an option's name, outside the cards, splits the pick from what it picks.
     for (const g of document.querySelectorAll(".opts[data-q]")) {

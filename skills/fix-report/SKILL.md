@@ -35,6 +35,7 @@ Fix one page in place, or every page in a folder. Same file, same URL, same fact
    - Hover help: every step, node, bar and row gets `data-tip` ("What: ..." and "Why: ..."); `?` popovers become `data-tip`. Axis lines, moment markers and legends need none.
    - Choices: every pending pick, approval or open question becomes a question on a decision page (or on the newest round of this one). `Recommended`, pros and cons only when the page already states them; never invent them.
    - Links: every link that leaves the page opens in a new tab (comes with the current template script).
+   - Numbers: each one in sight gets its `.from` line, from what the page, the repo or its history says. Nobody noted where it came from: `<b class="guess">Source not noted</b>`. Never invent a source, and never turn a guess into a fact.
    - Folds with bare titles ("How it works", "Risks") become tiles in `.facts`: the answer that is already inside goes on the tile in bold, over the question it answers. What could change the move or the pick comes out of the fold, in a line or two.
    - Technical tables at the end (runs, logs, raw data) share the one plain closed `<details>` after the tiles, with method and sources.
    - Order: rounds, versions and change-log tables newest first. Libraries from a pinned CDN, no em dashes.

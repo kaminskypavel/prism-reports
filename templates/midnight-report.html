@@ -240,6 +240,9 @@ body:not(.folded):has(.side) .round>header:not(:has(.lede))+section{margin-top:1
 .facts>details>:not(summary){margin-inline:14px}.facts>details>:last-child:not(summary){margin-bottom:14px}
 .facts~details{padding:14px 0 0;border:0!important}.facts~details summary{width:fit-content;list-style:none;font-size:14px;font-weight:400;color:var(--mute);text-decoration:underline;text-decoration-color:var(--edge);text-underline-offset:3px}.facts~details summary::-webkit-details-marker{display:none}
 @media (prefers-reduced-motion:reduce){.facts summary::after{transition:none}}
+/* where a number comes from: a small line right under it. A guess is orange (b.guess) */
+.from{display:block;margin:4px 0 0;font-size:14px!important;font-weight:400;line-height:1.4;letter-spacing:0;color:var(--mute)}.from a{color:inherit}.facts .from{font-size:13px!important}
+.from b{display:inline!important;margin:0!important;font-size:inherit!important;font-weight:600;letter-spacing:0;color:inherit!important}.from b.guess{color:var(--warn)!important}.lede+.from{margin:0}
 /* end of the template. A page's own rules go below this line */
 </style>
 </head>
@@ -249,6 +252,8 @@ body:not(.folded):has(.side) .round>header:not(:has(.lede))+section{margin-top:1
   <header>
     <h1>Can we sign the hosting contract?</h1>
     <p class="lede">Yes, once Dana confirms two terms.</p>
+    <!-- only when the answer rests on numbers: what they come from, and how many are guesses -->
+    <p class="from">From the contract draft. <b class="guess">One term is a guess.</b></p>
   </header>
 
   <!-- the move: a button when it is a link; else <p class="one-h">One thing</p><p class="one"><mark>Call Dana about the two terms.</mark></p> -->
@@ -258,14 +263,15 @@ body:not(.folded):has(.side) .round>header:not(:has(.lede))+section{margin-top:1
        <figure><figcaption>What it shows, in a few words</figcaption><img src="page-name/shot.jpg" alt="..."></figure> -->
   <section id="gaps">
     <div class="dh"><h2>She says yes or no</h2></div>
-    <ul class="list"><li>The price stays flat in year two</li><li>We can leave with 30 days notice</li></ul>
+    <!-- every number says where it came from, right under it: a source (a link when it has an address), <b>Worked out</b> and from what, or <b class="guess">Guess</b> and why -->
+    <ul class="list"><li>We can leave with 30 days notice <span class="from"><b class="guess">Guess</b>, her email does not say</span></li><li>The price stays at $40 in year two <span class="from"><a href="https://example.com">Contract draft</a>, page 3</span></li></ul>
   </section>
 
   <!-- everything else at a glance: one tile per fact, its answer in bold (5 words max) over the small question it answers. The proof is inside, for a click.
        Only method, sources and notes go in one plain fold after the tiles. The demos show the components; keep what the page needs, delete the rest. -->
   <section id="more">
     <div class="facts"><p>Good to know</p>
-    <details><summary><b>Option A, $40</b> Which host is cheapest?</summary>
+    <details><summary><b>Option A, $40</b> Which host is cheapest? <span class="from"><a href="https://example.com">Price pages</a>, 2 January</span></summary>
       <div class="cols">
         <div class="panel"><div class="ph">Chart label</div>
           <div class="rb on"><div class="l">Option A<small>note</small></div><div class="t"><i style="width:30%"></i></div><div class="v">$40</div></div>
