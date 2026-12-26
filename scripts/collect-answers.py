@@ -266,6 +266,7 @@ if not answers:
 if answers[0] is None:
     sys.exit("Handed over to a newer server for this page; its output has the answers.")
 print(answers[0], flush=True)
+print("First show the user these answers in chat, every question with its pick and notes, word for word. Only then act on them.", file=sys.stderr, flush=True)
 if sent:  # after the server is gone: the open tab must not reload onto a server that is shutting down
     try:
         close_page(sent)

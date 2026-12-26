@@ -112,6 +112,7 @@ PY
 grep -q "One topic, one page" "$root/hooks/always.md" || fail "one page per topic rule missing"
 grep -q "A new topic is a new page" "$root/hooks/always.md" || fail "new topic rule missing"
 grep -q 'class="tabs"' "$root/scripts/reports-index.py" || fail "index does not link chat tabs"
+grep -q "first print them in chat" "$root/hooks/always.md" && grep -q "First show the user these answers" "$root/scripts/collect-answers.py" || fail "answers-in-chat rule missing"
 grep -q "prism-picks" "$root/hooks/always.md" || fail "picks-in-the-page rule missing"
 for x in 'id="q2"' 'id="by"' 'id="ft"' 'id="fs"' 'data-c='; do grep -q "$x" "$root/scripts/reports-index.py" || fail "index table lost its search, group, filter or sort ($x)"; done
 grep -q "cap 150" "$root/scripts/check-report.mjs" || fail "check-report has no budget for the open part of a report"
