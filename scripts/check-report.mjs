@@ -37,7 +37,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
   if (w > 500) errors.push(...await page.evaluate(() => {
     const D = document.getElementById("page") && JSON.parse(document.getElementById("page").textContent); // a decision page
     if (!D && !document.querySelector(".cta,.opts[data-q]")) return [];
-    const bareText = (el) => { const c = el.cloneNode(true); for (const f of c.querySelectorAll(".from")) f.remove(); return c.textContent; }; // without its source lines
+    const bareText = (el) => { const c = el.cloneNode(true); for (const f of c.querySelectorAll(".from,.plyr")) f.remove(); return c.textContent; }; // without its source lines and a video's buttons
     const words = (el) => bareText(el).split(/\s+/).filter((x) => /[\p{L}\p{N}]/u.test(x)).length;
     const own = (sel, root = document) => [...root.querySelectorAll(sel)].filter((el) => !el.closest(".preview")); // previews show the product, not the page
     const out = [];
@@ -73,7 +73,7 @@ for (const [w, h] of [[1440, 900], [390, 844]]) {
       const newest = root === (rounds[0] || document); // older rounds are a record: the rules on form do not reach them
       if (newest && own(".stat", root).length > 2) out.push(`numbers: ${own(".stat", root).length} stat cards; keep a number only when it changes the move (2 at most)`);
       if (newest && !document.querySelector(".opts")) { // a report: what shows before anything is unfolded. Pictures, charts and tables do not count as words
-        const w = document.createTreeWalker(root === document ? document.body : root, NodeFilter.SHOW_TEXT, (t) => (t.parentElement.closest("details:not([open])>:not(summary),nav,svg,table,.mx,.panel,.preview,.tip,.from,.report-back,script,style") ? 2 : 1));
+        const w = document.createTreeWalker(root === document ? document.body : root, NodeFilter.SHOW_TEXT, (t) => (t.parentElement.closest("details:not([open])>:not(summary),nav,svg,table,.mx,.panel,.preview,.plyr,.tip,.from,.report-back,script,style") ? 2 : 1));
         let open = 0;
         while (w.nextNode()) open += w.currentNode.textContent.split(/\s+/).filter((x) => /[\p{L}\p{N}]/u.test(x)).length;
         if (open > 150) out.push(`budget: ${open} words show before anything is unfolded, cap 150; fold what the move does not need, or cut it`);

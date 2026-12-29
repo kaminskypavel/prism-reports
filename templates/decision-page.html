@@ -187,8 +187,8 @@ dialog.zoom-box img{display:block;max-width:96vw;max-height:94vh;width:auto;heig
 /* Focus: in an answered single-pick question the cards you did not pick fade (no blur); in the questions area every question but the one
    on screen fades (.away, set by the script). Dim only, never blur: the reader asked for it. Keyboard focus brings any of them back; hover mostly does, after a beat. */
 .opts[data-q] .opt,.away{transition:opacity .3s}
-.opts:has(.opt.on):not([data-multi],[data-rows]) .opt:not(.on)>:is(.preview,.zoomable,img,video){opacity:.7}.away{opacity:.5}
-.opts .opt:not(.on):is(:hover,:focus-within)>:is(.preview,.zoomable,img,video),.away:focus-within{opacity:1!important}
+.opts:has(.opt.on):not([data-multi],[data-rows]) .opt:not(.on)>:is(.preview,.zoomable,img,video,.plyr){opacity:.7}.away{opacity:.5}
+.opts .opt:not(.on):is(:hover,:focus-within)>:is(.preview,.zoomable,img,video,.plyr),.away:focus-within{opacity:1!important}
 .away:hover{opacity:.85;transition-delay:.25s} /* a resting mouse should not undo focus at once */
 /* answers: Copy results (Send results when served, with a Copy button before it) pinned at the right of the sticky nav, and after
    a copy a Close tab button right next to it (the script wraps them in .acts; Close tab springs in with Motion). A note box under each question. */
@@ -327,7 +327,7 @@ button.now{display:flex;align-items:center;gap:8px;min-width:0;font:600 15px/1.2
 
 /* --- options and questions --- */
 .opt{position:relative}.opt-h b{font-size:21px}.opt>p{font-size:14px;line-height:1.45}.opt>p b{display:block;font-size:16px;color:var(--ink);margin-bottom:3px}.opt.on>p{color:var(--mute)}.opt.on>p b{color:var(--ink)}
-.opt>a,.opt>p a{font-size:14px}.pc{font-size:14px;color:var(--mute)}.panel>ul.pc{color:var(--ink);font-size:17px!important}.pick,.next-q,.qnote{font-size:15px}.preview>svg{width:100%;height:auto;display:block;border-radius:10px}.preview:has(>:is(img,svg,video,a,.zoomable)){padding:0;min-height:0;background:none;gap:6px}
+.opt>a,.opt>p a{font-size:14px}.pc{font-size:14px;color:var(--mute)}.panel>ul.pc{color:var(--ink);font-size:17px!important}.pick,.next-q,.qnote{font-size:15px}.preview>svg{width:100%;height:auto;display:block;border-radius:10px}.preview:has(>:is(img,svg,video,.plyr,a,.zoomable)){padding:0;min-height:0;background:none;gap:6px}
 /* Send: one button, top right, made by the script. Section links step aside for it */
 body:has(nav.rounds .acts) nav.toc,.gnote .send,.acts .copy-one{display:none!important}
 /* a page that asks: the question is the headline, the title above it is a small line */
@@ -389,6 +389,10 @@ body:not(.folded):has(.side) .round>header:not(:has(.lede))+section{margin-top:1
 /* where a number comes from: a small line right under it. A guess is orange (b.guess) */
 .from{display:block;margin:4px 0 0;font-size:14px!important;font-weight:400;line-height:1.4;letter-spacing:0;color:var(--mute)}.from a{color:inherit}.facts .from{font-size:13px!important}
 .from b{display:inline!important;margin:0!important;font-size:inherit!important;font-weight:600;letter-spacing:0;color:inherit!important}.from b.guess{color:var(--warn)!important}.lede+.from{margin:0}
+/* video: write <video controls playsinline preload="metadata" poster="..." src="...">; the script gives it the player (back and forward 5 seconds, speed, full screen) */
+.plyr{--plyr-color-main:var(--accent);--plyr-font-family:var(--font);--plyr-menu-background:var(--bg);--plyr-menu-color:var(--ink);--plyr-tooltip-background:var(--ink);--plyr-tooltip-color:var(--bg);--plyr-control-radius:8px;width:100%;border-radius:10px;container-type:inline-size;text-align:start}
+.plyr:fullscreen{border-radius:0}.plyr:fullscreen video{max-height:none!important;height:100%!important;border-radius:0!important}
+@container (max-width:520px){.plyr.plyr :is(input[data-plyr=volume],.plyr__time--duration,[data-plyr=pip]){display:none}.plyr.plyr .plyr__volume{min-width:0;width:auto}}
 /* end of the template. A page's own rules go below this line */
 </style>
 </head>
@@ -406,7 +410,7 @@ body:not(.folded):has(.side) .round>header:not(:has(.lede))+section{margin-top:1
   <section id="round-2-screen">
     <div class="dh"><h2>Which sign-up do we ship?</h2></div>
     <p class="thesis">B is my pick: people see the whole form before they start.</p>
-    <!-- .opts[data-q] is one question. Two to four cards, each with its own preview (picture, video, mock) when there is something to see, and one line.
+    <!-- .opts[data-q] is one question. Two to four cards, each with its own preview (picture, <video controls>, mock) when there is something to see, and one line.
          data-multi allows several picks. No cards at all: the user answers in words.
          A number says where it came from, right under it: <p>$20 a month <span class="from"><a href="...">Price page</a>, 2 January</span></p>; a guess: <b class="guess">Guess</b>, and why. -->
     <div class="opts" data-q="Which sign-up do we ship?">
@@ -927,7 +931,7 @@ if (location.protocol.startsWith("http")) (() => {
         save();
         motion();
       });
-      o.addEventListener("click", (e) => { if (!e.target.closest("a, button, textarea, .pics")) b.click(); }); // the whole card picks
+      o.addEventListener("click", (e) => { if (!e.target.closest("a, button, textarea, .pics, video[controls], .plyr")) b.click(); }); // the whole card picks
       if (g.hasAttribute("data-multi") && !rowOf(o)) { // picked or not, so "not now, because" has a place too
         const t = noteBox((s.opts || {})[id(o)], `Note on: ${o.dataset.name || o.dataset.key}`, "Add a note");
         o.append(t);
@@ -1158,6 +1162,30 @@ if (location.protocol.startsWith("http")) (() => {
     try { localStorage.setItem("prism-folded", shut ? "1" : "0"); } catch {}
     if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) document.startViewTransition(() => set(shut)); else set(shut);
   });
+})();
+</script>
+<script>
+/* Video player: every <video controls> gets Plyr from the pinned CDN. On a focused player: Space, left and right 5 seconds, up and down volume,
+   comma and dot one frame, L loop, M mute, F full screen. Offline the browser's own controls stay. A silent looping clip (no controls) is left alone. */
+(() => {
+  const vids = [...document.querySelectorAll("video[controls]")], cdn = "https://cdn.jsdelivr.net/npm/plyr@3.8.5/";
+  if (!vids.length) return;
+  const css = Object.assign(document.createElement("link"), { rel: "stylesheet", href: cdn + "dist/plyr.css" });
+  const styled = new Promise((ok, no) => { css.onload = ok; css.onerror = no; });
+  document.head.prepend(css); // before the page's own rules, so those win
+  Promise.all([import(cdn + "+esm"), styled]).then(([{ default: Plyr }]) => {
+    for (const v of vids) {
+      const p = new Plyr(v, {
+        controls: ["play-large", "rewind", "play", "fast-forward", "progress", "current-time", "duration", "mute", "volume", "settings", "pip", "fullscreen"],
+        settings: ["speed"], speed: { selected: 1, options: [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2] },
+        seekTime: 5, tooltips: { controls: true, seek: true }, storage: { enabled: false }, iconUrl: cdn + "dist/plyr.svg",
+      });
+      p.elements.container.addEventListener("keydown", (e) => {
+        if ((e.key !== "," && e.key !== ".") || e.metaKey || e.ctrlKey || e.altKey) return;
+        p.pause(); p.currentTime += e.key === "." ? 1 / 30 : -1 / 30; // shortcut: 30 frames a second for every file, read the real rate when a page needs it
+      });
+    }
+  }).catch(() => {});
 })();
 </script>
 <script>

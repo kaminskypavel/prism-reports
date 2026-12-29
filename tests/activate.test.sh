@@ -29,7 +29,7 @@ grep -q "collect-answers.py" "$root/hooks/always.md" || fail "send results rule 
 grep -q "python3 -m webbrowser" "$root/hooks/always.md" || fail "open-in-browser rule missing"
 grep -q "each fact once" "$root/hooks/always.md" && grep -q "Older rounds keep every option they offered" "$root/hooks/always.md" || fail "decision page rule missing"
 grep -q "report-model" "$root/hooks/always.md" || fail "made-by rule missing"
-for t in daylight-report midnight-report decision-page; do for x in 'report-theme' 'report-model' 'report-effort' '_blank' 'data-tip' '/__prism/stamp' 'nav.rounds' 'end of the template'; do grep -q -- "$x" "$root/templates/$t.html" || fail "$t lost $x"; done; done
+for t in daylight-report midnight-report decision-page; do for x in 'report-theme' 'report-model' 'report-effort' '_blank' 'data-tip' '/__prism/stamp' 'nav.rounds' 'plyr@' 'end of the template'; do grep -q -- "$x" "$root/templates/$t.html" || fail "$t lost $x"; done; done
 sed 's/<html lang="en" class="dark"/<html lang="en"/' "$root/templates/midnight-report.html" | cmp -s - "$root/templates/daylight-report.html" || fail "midnight is not daylight with class=dark"
 for x in 'data-q="' 'data-multi' 'Close tab' 'Next question' 'Copy results' 'prism-picks' 'Anything else?' 'opt on"'; do grep -q "$x" "$root/templates/decision-page.html" || fail "decision page lost $x"; done
 python3 "$root/scripts/collect-answers.py" -h >/dev/null || fail "collect-answers.py broken"
@@ -268,6 +268,27 @@ for stop in ("quit", "kill"):
     if stop == "kill": p.kill()
     else: urllib.request.urlopen(f"http://127.0.0.1:{port}/__prism/quit", b"")
     p.wait(10); assert gone(pid), f"the share is still up after {stop}"
+PY
+
+# a browser jumps inside a video by asking for a part of the file
+python3 - "$root/scripts/collect-answers.py" "$tmp/v" <<'PY' || fail "a part of a file is served wrong"
+import pathlib, subprocess, sys, urllib.error, urllib.parse, urllib.request
+d = pathlib.Path(sys.argv[2], "docs"); d.mkdir(parents=True); data = bytes(range(256)) * 1000
+(d / "a.mp4").write_bytes(data); (d / "p.html").write_text("page")
+p = subprocess.Popen([sys.executable, sys.argv[1], str(d / "p.html"), "--no-open", "--timeout", "20"], stderr=subprocess.PIPE, stdout=subprocess.DEVNULL, text=True)
+url = urllib.parse.urljoin(p.stderr.readline().split(": ", 1)[1].strip(), "a.mp4")
+def get(**h):
+    try: r = urllib.request.urlopen(urllib.request.Request(url, headers={k.replace("_", "-"): v for k, v in h.items()})); return r.status, r.headers["Content-Range"], r.read()
+    except urllib.error.HTTPError as e: return e.code, e.headers["Content-Range"], b""
+n = len(data)
+assert get() == (200, None, data)
+assert get(Range="bytes=0-") == (206, f"bytes 0-{n - 1}/{n}", data)
+assert get(Range="bytes=100000-200000") == (206, f"bytes 100000-200000/{n}", data[100000:200001])
+assert get(Range="bytes=-5") == (206, f"bytes {n - 5}-{n - 1}/{n}", data[-5:])
+assert get(Range=f"bytes={n - 2}-{n + 9}")[2] == data[-2:]
+assert get(Range=f"bytes={n}-") == (416, f"bytes */{n}", b"")
+assert get(Range="bytes=5-9", If_Range="Mon, 01 Jan 2024 00:00:00 GMT")[0] == 200
+p.kill()
 PY
 
 # no em dashes in anything the agent reads

@@ -111,6 +111,23 @@ async function read(w, h) {
   await p.locator(".rb[data-tip]").hover(); assert.match(await p.textContent(".tip:visible"), /What: /); await flat(p); assert.deepEqual(p.errors, []); await p.close();
 }
 
+const clip = "GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQJChYECGFOAZwEAAAAAAASkEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHYTbuMU6uEElTDZ1OsggE0TbuMU6uEHFO7a1OsggQ07AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsirXsYMPQkBNgI1MYXZmNjMuMTYuMTAwV0GNTGF2ZjYzLjE2LjEwMESJiEDHcAAAAAAAFlSua9euAQAAAAAAAE7XgQFzxYjfqY0wHf1GU5yBACK1nIN1bmSIgQCGhVZfVlA5g4EBI+ODhB3NZQDgkLCBELqBEJqBAlWwhFW5gQFV7oEA7AEAAAAAAAACAAASVMNnQIBzc6BjwIBnyJpFo4dFTkNPREVSRIeNTGF2ZjYzLjE2LjEwMHNz2mPAi2PFiN+pjTAd/UZTZ8ilRaOHRU5DT0RFUkSHmExhdmM2My4yNC4xMDAgbGlidnB4LXZwOWfIoUWjiERVUkFUSU9ORIeTMDA6MDA6MTIuMDAwMDAwMDAwAB9DtnVBHeeBAKOkgQAAgIJJg0IAAPAA9gA4JBwZcAAAMHAAAEqn9GA3//ABBR3go5OBAfQAhgBAkhwAX+AAAyAAAEJAo5OBA+gAhgBAkhwAXwAAAyAAAEJAo5OBBdwAhgBAkhwAX+AAAyAAAEJAo6SBB9CAgkmDQgAA8AD2ADgkHBlwAAAwcAAASqf0YDf/8AEFHeCjk4EJxACGAECSHABf4AADIAAAQkCjk4ELuACGAECSHABfAAADIAAAQkCjk4ENrACGAECSHABf4AADIAAAQkCjpIEPoICCSYNCAADwAPYAOCQcGXAAADBwAABKp/RgN//wAQUd4KOTgRGUAIYAQJIcAF/gAAMgAABCQKOTgROIAIYAQJIcAF8AAAMgAABCQB9DtnVBHueCFXyjk4EAAACGAECSHABf4AADIAAAQkCjpIEB9ICCSYNCAADwAPYAOCQcGXAAADBwAABKp/RgN//wAQUd4KOTgQPoAIYAQJIcAF/gAAMgAABCQKOTgQXcAIYAQJIcAF8AAAMgAABCQKOTgQfQAIYAQJIcAF/gAAMgAABCQKOkgQnEgIJJg0IAAPAA9gA4JBwZcAAAMHAAAEqn9GA3//ABBR3go5OBC7gAhgBAkhwAX+AAAyAAAEJAo5OBDawAhgBAkhwAXwAAAyAAAEJAo5OBD6AAhgBAkhwAX+AAAyAAAEJAo6SBEZSAgkmDQgAA8AD2ADgkHBlwAAAwcAAASqf0YDf/8AEFHeCjk4ETiACGAECSHABf4AADIAAAQkAfQ7Z1rueCKvijk4EAAACGAECSHABfAAADIAAAQkCjk4EB9ACGAECSHABf4AADIAAAQkAcU7tr67uPs4EAt4r3gQHxggG68IEDu5CzggfQt4r3gQHxggG68IFou5Czgg+gt4r3gQHxggG68IHNu5Czghdwt4r3gQHxggLd8IEZu5Czgh9At4r3gQHxggLd8IF+u5CzgicQt4r3gQHxggLd8IHj"; // 12 seconds of blue
+async function video(w) { // the player: jumps inside the file, steps a frame, and using it on a card does not pick the card
+  const d = join(dir, `v${w}`, "docs"), tag = '<video controls playsinline preload="metadata" style="max-height:82vh" src="clip.webm"></video>'; mkdirSync(d, { recursive: true }); writeFileSync(join(d, "clip.webm"), Buffer.from(clip, "base64"));
+  writeFileSync(join(d, "v.html"), template("decision-page").replace("</header>", `</header>${tag}<video autoplay muted loop src="clip.webm"></video>`).replace(/(data-q="Which sign-up do we ship\?">[^]*?<div class="preview">)[^]*?<\/div>/, `$1${tag}</div>`));
+  const { url, kill } = await serve(join(d, "v.html")), p = await open(url, w);
+  const on = (t) => p.waitForFunction((x) => Math.abs(document.querySelector("video").currentTime - x) < 0.002, t);
+  await p.locator(".plyr").nth(1).waitFor(); assert.equal(await p.locator(".plyr").count(), 2); // the silent loop has no player
+  await p.waitForFunction(() => document.querySelector("video").readyState > 0);
+  const top = p.locator(".plyr").first(); await top.locator("[data-plyr=fast-forward]").click(); await on(5);
+  await p.keyboard.press("ArrowRight"); await on(10); await top.locator("[data-plyr=rewind]").click(); await on(5);
+  await p.keyboard.press("."); await on(5 + 1 / 30); await p.keyboard.press(","); await on(5);
+  await top.locator(".plyr__menu>button").click(); await top.locator(".plyr__menu [role=menuitem]:visible").first().click(); await top.locator("[role=menuitemradio]", { hasText: /^2/ }).click(); await p.waitForFunction(() => document.querySelector("video").playbackRate === 2);
+  await top.locator("[data-plyr=fullscreen]").click(); await p.waitForFunction(() => document.fullscreenElement && Math.abs(document.querySelector("video").getBoundingClientRect().height - innerHeight) < 2); await p.keyboard.press("f"); await p.waitForFunction(() => !document.fullscreenElement);
+  const card = p.locator(".opt .plyr"); await card.locator("[data-plyr=fast-forward]").click(); await card.locator("video").dispatchEvent("click"); assert.equal(await p.locator(".opt.on:visible").count(), 0);
+  await flat(p); assert.deepEqual(p.errors, []); await p.close(); kill();
+}
+
 const node = (f) => new Promise((ok) => { const c = spawn("node", [join(root, "scripts/check-report.mjs"), f, dir]); let out = ""; c.stdout.on("data", (d) => (out += d)); c.on("close", (code) => ok({ out, code })); });
 async function check() { // the checker: placeholders, said twice, empty round names, dead links into a page
   const real = (s) => s.replace(/(Report|Decision) title/, "Hosting").replace('"Theme"', '"Money"').replace('"Topic"', '"Hosting"').replace('"What is true now"', '"Two terms left"').replace("YYYY-MM-DD HH:MM", "2026-01-02 10:00").replace('"Model name"', '"Opus"').replace('"effort"', '"high"');
@@ -127,6 +144,6 @@ async function check() { // the checker: placeholders, said twice, empty round n
   assert.match(t.out, /report-theme[^]*report-date[^]*report-model[^]*report-effort/); assert.equal(rep.code, 0, rep.out);
   assert.match(good.out, /#round-9 here/); assert.doesNotMatch(good.out, /#round-1 here|folds:|budget|twice|rounds:|question:/); assert.match(twice.out, /says nothing/); assert.match(twice.out, /answer and send[^]*repeats the decision/);
 }
-await Promise.all([decide(1440, 900), decide(390, 844), gaps(), chat(), unsent(), read(1440, 900), read(390, 844), check()]);
+await Promise.all([decide(1440, 900), decide(390, 844), gaps(), chat(), unsent(), read(1440, 900), read(390, 844), video(1440), video(390), check()]);
 await b.close();
 console.log("ok");

@@ -78,7 +78,41 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         f = pathlib.Path(self.translate_path(self.path))
         if f != docs and docs not in f.parents and not linked(f):
             return self.send_error(404)
-        return super().send_head()
+        self.left = None
+        size = f.stat().st_size if f.is_file() else 0
+        span = re.fullmatch(r"bytes=(\d*)-(\d*)", self.headers.get("Range", ""))
+        if not size or not span or not any(span.groups()):
+            return super().send_head()
+        changed = self.date_time_string(f.stat().st_mtime)
+        if self.headers.get("If-Range", changed) != changed:  # the file is newer than the part the browser has: all of it again
+            return super().send_head()
+        a, z = span.groups()
+        first, last = (int(a), min(int(z or size), size - 1)) if a else (max(size - int(z), 0), size - 1)
+        if first > last:
+            self.send_response(416)
+            self.send_header("Content-Range", f"bytes */{size}")
+            self.send_header("Content-Length", "0")
+            return self.end_headers()
+        self.left = last - first + 1
+        src = f.open("rb")
+        src.seek(first)
+        self.send_response(206)
+        self.send_header("Content-Type", self.guess_type(str(f)))
+        self.send_header("Content-Range", f"bytes {first}-{last}/{size}")
+        self.send_header("Content-Length", str(self.left))
+        self.send_header("Last-Modified", changed)
+        self.end_headers()
+        return src
+
+    def copyfile(self, src, out):  # a video asks for parts of its file, or it cannot jump; it also hangs up in the middle of one
+        try:
+            if self.left is None:
+                return super().copyfile(src, out)
+            while self.left and (data := src.read(min(self.left, 1 << 16))):
+                out.write(data)
+                self.left -= len(data)
+        except ConnectionError:
+            self.close_connection = True
 
     def list_directory(self, path):
         return self.send_error(404)
