@@ -391,7 +391,9 @@ body:not(.folded):has(.side) .round>header:not(:has(.lede))+section{margin-top:1
 .from b{display:inline!important;margin:0!important;font-size:inherit!important;font-weight:600;letter-spacing:0;color:inherit!important}.from b.guess{color:var(--warn)!important}.lede+.from{margin:0}
 /* video: write <video controls playsinline preload="metadata" poster="..." src="...">; the script gives it the player (back and forward 5 seconds, speed, full screen) */
 .plyr{--plyr-color-main:var(--accent);--plyr-font-family:var(--font);--plyr-menu-background:var(--bg);--plyr-menu-color:var(--ink);--plyr-tooltip-background:var(--ink);--plyr-tooltip-color:var(--bg);--plyr-control-radius:8px;width:100%;border-radius:10px;container-type:inline-size;text-align:start}
-.plyr:fullscreen{border-radius:0}.plyr:fullscreen video{max-height:none!important;height:100%!important;border-radius:0!important}
+.plyr:is(:fullscreen,.plyr--fullscreen-fallback){border-radius:0}.plyr:is(:fullscreen,.plyr--fullscreen-fallback) video{max-height:none!important;height:100%!important;border-radius:0!important}
+.plyr .copy-path{position:absolute;top:10px;right:10px;z-index:3;font:600 13px/1 var(--font);color:#fff;background:rgba(20,20,20,.72);border:0;border-radius:8px;padding:9px 11px;cursor:pointer;transition:opacity .2s}
+.plyr .copy-path:is(:hover,:focus-visible){background:var(--accent);color:var(--on)}.plyr--hide-controls .copy-path:not(:focus-visible){opacity:0;pointer-events:none}
 @container (max-width:520px){.plyr.plyr :is(input[data-plyr=volume],.plyr__time--duration,[data-plyr=pip]){display:none}.plyr.plyr .plyr__volume{min-width:0;width:auto}}
 /* end of the template. A page's own rules go below this line */
 </style>
@@ -1166,13 +1168,26 @@ if (location.protocol.startsWith("http")) (() => {
 </script>
 <script>
 /* Video player: every <video controls> gets Plyr from the pinned CDN. On a focused player: Space, left and right 5 seconds, up and down volume,
-   comma and dot one frame, L loop, M mute, F full screen. Offline the browser's own controls stay. A silent looping clip (no controls) is left alone. */
+   comma and dot one frame, L loop, M mute, F or a double click full screen. Copy path gives the file's place on the disk. Offline the browser's own controls stay. A silent looping clip (no controls) is left alone. */
 (() => {
   const vids = [...document.querySelectorAll("video[controls]")], cdn = "https://cdn.jsdelivr.net/npm/plyr@3.8.5/";
   if (!vids.length) return;
   const css = Object.assign(document.createElement("link"), { rel: "stylesheet", href: cdn + "dist/plyr.css" });
   const styled = new Promise((ok, no) => { css.onload = ok; css.onerror = no; });
   document.head.prepend(css); // before the page's own rules, so those win
+  let root = ""; // the repo's folder, from the server; a page opened as a file has the whole path already
+  if (location.protocol !== "file:") fetch("/__prism").then((r) => { root = r.headers.get("X-Prism-Root") || ""; }, () => {});
+  const path = (v) => {
+    const u = new URL(v.currentSrc || v.src, location.href);
+    return u.protocol === "file:" || (root && u.origin === location.origin) ? decodeURIComponent(root + u.pathname) : u.href;
+  };
+  const copy = async (text, at) => {
+    try { await navigator.clipboard.writeText(text); return true; }
+    catch { // the Tailscale address is plain http: no clipboard there, so the old way
+      const a = Object.assign(document.createElement("textarea"), { value: text }); at.after(a); a.select();
+      const ok = document.execCommand("copy"); a.remove(); at.focus({ preventScroll: true }); return ok;
+    }
+  };
   Promise.all([import(cdn + "+esm"), styled]).then(([{ default: Plyr }]) => {
     for (const v of vids) {
       const p = new Plyr(v, {
@@ -1180,7 +1195,16 @@ if (location.protocol.startsWith("http")) (() => {
         settings: ["speed"], speed: { selected: 1, options: [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2] },
         seekTime: 5, tooltips: { controls: true, seek: true }, storage: { enabled: false }, iconUrl: cdn + "dist/plyr.svg",
       });
-      p.elements.container.addEventListener("keydown", (e) => {
+      const box = p.elements.container, ask = box.requestFullscreen;
+      if (ask) box.requestFullscreen = (o) => ask.call(box, o).catch(() => { p.fullscreen.forceFallback = true; p.fullscreen.enter(); }); // refused, as in some apps' browser panes: fill the window
+      const b = Object.assign(document.createElement("button"), { type: "button", className: "copy-path", textContent: "Copy path" });
+      b.addEventListener("dblclick", (e) => e.stopPropagation());
+      b.addEventListener("click", async () => {
+        b.textContent = (await copy(path(v), b)) ? "Copied" : "Could not copy";
+        setTimeout(() => { b.textContent = "Copy path"; }, 1600);
+      });
+      box.append(b);
+      box.addEventListener("keydown", (e) => {
         if ((e.key !== "," && e.key !== ".") || e.metaKey || e.ctrlKey || e.altKey) return;
         p.pause(); p.currentTime += e.key === "." ? 1 / 30 : -1 / 30; // shortcut: 30 frames a second for every file, read the real rate when a page needs it
       });

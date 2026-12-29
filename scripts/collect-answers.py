@@ -141,6 +141,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def reply(self, code):
         self.send_response(code)
         self.send_header("Content-Length", "0")
+        self.send_header("X-Prism-Root", urllib.parse.quote(str(root)))  # the video player's Copy path needs the place on the disk
         self.end_headers()
 
     def do_GET(self):

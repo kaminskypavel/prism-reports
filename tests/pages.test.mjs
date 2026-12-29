@@ -2,7 +2,7 @@
 // Run from a folder where @playwright/test resolves: node <repo>/tests/pages.test.mjs
 import { createRequire } from "node:module";
 import { spawn, spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, existsSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -124,8 +124,13 @@ async function video(w) { // the player: jumps inside the file, steps a frame, a
   await p.keyboard.press("."); await on(5 + 1 / 30); await p.keyboard.press(","); await on(5);
   await top.locator(".plyr__menu>button").click(); await top.locator(".plyr__menu [role=menuitem]:visible").first().click(); await top.locator("[role=menuitemradio]", { hasText: /^2/ }).click(); await p.waitForFunction(() => document.querySelector("video").playbackRate === 2);
   await top.locator("[data-plyr=fullscreen]").click(); await p.waitForFunction(() => document.fullscreenElement && Math.abs(document.querySelector("video").getBoundingClientRect().height - innerHeight) < 2); await p.keyboard.press("f"); await p.waitForFunction(() => !document.fullscreenElement);
+  const twice = () => top.locator(".plyr__poster").dblclick({ position: { x: 40, y: 70 }, force: true }); await twice(); await p.waitForFunction(() => document.fullscreenElement); await twice(); await p.waitForFunction(() => !document.fullscreenElement);
+  await p.evaluate(() => { document.execCommand = new Proxy(document.execCommand, { apply: () => { window.copied = document.activeElement.value; return true; } }); Object.defineProperty(navigator, "clipboard", { value: undefined }); }); // plain http, as on the tailnet
+  await top.locator(".copy-path").click(); assert.equal(await p.evaluate(() => window.copied), join(realpathSync(d), "clip.webm")); assert.equal(await top.locator(".copy-path").textContent(), "Copied");
   const card = p.locator(".opt .plyr"); await card.locator("[data-plyr=fast-forward]").click(); await card.locator("video").dispatchEvent("click"); assert.equal(await p.locator(".opt.on:visible").count(), 0);
   await flat(p); assert.deepEqual(p.errors, []); await p.close(); kill();
+  const f = await b.newPage({ viewport: { width: w, height: 800 } }); await f.addInitScript(() => { Element.prototype.requestFullscreen = () => Promise.reject(new TypeError("refused")); }); // an app that refuses full screen: the video fills its window
+  await f.goto(`file://${join(d, "v.html")}`); await f.locator(".plyr").first().locator("[data-plyr=fullscreen]").click(); await f.waitForFunction(() => document.querySelector("video").getBoundingClientRect().height === innerHeight); await f.close();
 }
 
 const node = (f) => new Promise((ok) => { const c = spawn("node", [join(root, "scripts/check-report.mjs"), f, dir]); let out = ""; c.stdout.on("data", (d) => (out += d)); c.on("close", (code) => ok({ out, code })); });
