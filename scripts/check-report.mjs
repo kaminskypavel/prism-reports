@@ -6,6 +6,7 @@ import { createRequire } from "node:module";
 import { resolve, basename, dirname, join } from "node:path";
 import { mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { fileURLToPath } from "node:url";
 
 const [file, outArg] = process.argv.slice(2);
 if (!file) { console.error("usage: node check-report.mjs <page.html> [out-dir]"); process.exit(2); }
@@ -25,6 +26,13 @@ const lost = [], docs = resolve(file).match(/^.*?\/docs(?=\/)/)?.[0], html = rea
 if (docs) for (const f of readdirSync(docs, { recursive: true }).filter((f) => f.endsWith(".html") && !/(^|\/)(index\.html$|node_modules\/)/.test(f) && join(docs, f) !== resolve(file)))
   for (const [, to, id] of readFileSync(join(docs, f), "utf8").matchAll(/["']([^"'#\s]*\.html)#([\w-]+)["']/g))
     if (resolve(docs, dirname(f), to) === resolve(file) && !new RegExp(`\\bid"?\\s*[=:]\\s*"${id}"`).test(html)) lost.push(`links: ${f} links to #${id} here, which is gone; on a decision page give that round "id": "${id}"`);
+// A page keeps the scripts it was started with, so a new round on an older page misses what the template learned since (the video player, say).
+const plugin = dirname(dirname(fileURLToPath(import.meta.url))), format = (s) => s.match(/<meta name="report-prism" content="([^"]*)">/)?.[1];
+const template = readFileSync(join(plugin, "templates", /class="opts?\b/.test(html) ? "decision-page.html" : "daylight-report.html"), "utf8");
+if (format(html) === format(template) && !html.includes('id="page"')) {
+  const old = [...template.matchAll(/^<script>\n\/\* ([^:.(]+).*?^<\/script>/gms)].filter(([block]) => !html.includes(block)).map(([, name]) => name.trim());
+  if (old.length) lost.push(`old scripts: ${old.join(", ")}; run python3 ${join(plugin, "scripts/refresh-page.py")} ${resolve(file)} (your content stays)`);
+}
 for (const [w, h] of [[1440, 900], [390, 844]]) {
   const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: w < 500, hasTouch: w < 500 });
   const errors = w > 500 ? [...lost] : [];
