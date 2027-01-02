@@ -53,8 +53,8 @@ async function decide(w, h) {
   await p.waitForFunction(() => /^Sent/.test(document.querySelector(".copy-all").textContent)); await p.locator(".close-tab").waitFor();
   await Promise.all([p.waitForEvent("close"), enter(p).catch(() => {})]); // sent: the next Cmd+Enter closes the tab
   const out = await end();
-  assert.match(out, /1\. .*\n   ✅ B \(Everything at once\)\n   💬 closer to this \[image: (.+?)\]/); assert(existsSync(out.match(/\[image: (.+?)\]/)[1]));
-  assert.match(out, /2\. .*\n   ✅ A \(Welcome\) \[note: shorter text\]\n   ✅ B \(First result\)\n   ⬜ C \(Tips\) \[not picked, note: later\]/); assert.match(out, /3\. .*\n   ✅ Go now$/m); assert.match(readFileSync(file, "utf8"), /id="prism-picks">\{"round-2"/);
+  assert.match(out, /1\. .*: B \(Everything at once\)\. Note: closer to this \[image: (.+?)\]/); assert(existsSync(out.match(/\[image: (.+?)\]/)[1]));
+  assert.match(out, /2\. .*: A \(Welcome\) \[note: shorter text\], B \(First result\), C \(Tips\) \[not picked, note: later\]/); assert.match(out, /3\. .*: Go now$/m); assert.match(readFileSync(file, "utf8"), /id="prism-picks">\{"round-2"/);
   // reopened, the page shows what was decided: every option still there, the picked ones marked, nothing to press
   const r = await open(`file://${file}`, w, h);
   assert.deepEqual(await r.locator("#round-2 .dh .chip").allTextContents(), ["Everything at once", "Welcome, First result", "Go now"]);
@@ -80,7 +80,7 @@ async function gaps() { // one question: a note alone is sent at once, an empty 
   const { url, end } = await serve(one), p = await open(url, 1280, 600);
   await p.waitForFunction(() => document.querySelector(".copy-all").textContent === "Send results"); assert.equal(await p.locator(".side,.wiz:visible,.gnote:visible").count(), 0);
   await enter(p); assert(await p.locator("dialog.send-box").evaluate((d) => d.open)); await p.keyboard.press("Escape");
-  await p.locator(".qnote").first().fill("not yet"); await enter(p); assert.match(await end(), /1\. Ship it\?\n   ✅ answered in the note\n   💬 not yet/); assert.deepEqual(p.errors, []); await p.close();
+  await p.locator(".qnote").first().fill("not yet"); await enter(p); assert.match(await end(), /1\. Ship it\?: answered in the note\. Note: not yet/); assert.deepEqual(p.errors, []); await p.close();
 }
 
 async function unsent() { // nothing was sent (opened as a file, or the server is gone): Cmd+Enter never closes the tab
