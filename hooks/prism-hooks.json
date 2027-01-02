@@ -12,6 +12,17 @@
           }
         ]
       }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/prism-answers.py\" 2>/dev/null || exit 0",
+            "timeout": 5
+          }
+        ]
+      }
     ]
   }
 }

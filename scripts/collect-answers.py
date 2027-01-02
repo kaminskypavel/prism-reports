@@ -207,6 +207,20 @@ location.replace({json.dumps(home)} + location.hash);</script>""".encode()
         threading.Thread(target=server.shutdown).start()
 
 
+def framed(text, qs):
+    """The answers as a block that stands out in a terminal: each pick and note on its own line, between two violet rules."""
+    out = []
+    for line in text.split("\n"):
+        q = next((q for q in qs if re.match(rf"\d+\. {re.escape(q)}: ", line)), None)
+        if q:
+            n, said = line.split(f"{q}: ", 1)
+            a, _, note = said.partition(". Note: ")
+            out += ["", n + q, *(f"   {'⬜' if x == 'no answer' or '[not picked' in x else '✅'} {x}" for x in re.split(r", (?=\w{1,3} \()", a))] + ([f"   💬 {note}"] if note else [])
+        else:
+            out += ["", f"💬 {line}"] if line.startswith("General note: ") else [line]
+    return "\n".join(["🟪" * 4 + " YOUR ANSWERS " + "🟪" * 13, "", *out, "", "🟪" * 24])
+
+
 def close_page(d):
     """Write the picks into the page, so it shows them as decided and the index knows. A round keeps its earlier answers."""
     src = page.read_text(encoding="utf-8")
@@ -300,8 +314,8 @@ if not answers:
     sys.exit(f"No answers within {args.timeout:.0f}s.")
 if answers[0] is None:
     sys.exit("Handed over to a newer server for this page; its output has the answers.")
-print(answers[0], flush=True)
-print("First show the user these answers in chat, every question with its pick and notes, word for word. Only then act on them.", file=sys.stderr, flush=True)
+print(framed(answers[0], [x["q"] for x in sent["answers"]] if sent else []), flush=True)
+print("First show the user this block in chat, as it is, unless a prism-reports hook says they have it. Only then act on it.", file=sys.stderr, flush=True)
 if sent:  # after the server is gone: the open tab must not reload onto a server that is shutting down
     try:
         close_page(sent)

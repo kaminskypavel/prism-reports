@@ -112,7 +112,7 @@ PY
 grep -q "One topic, one page" "$root/hooks/always.md" || fail "one page per topic rule missing"
 grep -q "A new topic is a new page" "$root/hooks/always.md" || fail "new topic rule missing"
 grep -q 'class="tabs"' "$root/scripts/reports-index.py" || fail "index does not link chat tabs"
-grep -q "first print them in chat" "$root/hooks/always.md" && grep -q "First show the user these answers" "$root/scripts/collect-answers.py" || fail "answers-in-chat rule missing"
+grep -q "the user sees them first" "$root/hooks/always.md" && grep -q "First show the user this block" "$root/scripts/collect-answers.py" || fail "answers-in-chat rule missing"
 grep -q "prism-picks" "$root/hooks/always.md" || fail "picks-in-the-page rule missing"
 for x in 'id="q2"' 'id="by"' 'id="ft"' 'id="fs"' 'data-c='; do grep -q "$x" "$root/scripts/reports-index.py" || fail "index table lost its search, group, filter or sort ($x)"; done
 grep -q "cap 150" "$root/scripts/check-report.mjs" || fail "check-report has no budget for the open part of a report"
@@ -134,9 +134,15 @@ def index():
 r = index(); assert r["s"] == "Open" and len(r["q"]) == 2, r
 p = subprocess.Popen([sys.executable, f"{S}/collect-answers.py", str(page), "--no-open", "--timeout", "20"], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
 url = "/".join(p.stderr.readline().split(": ", 1)[1].split("/")[:3]) + "/__prism"
-body = {"text": "1. Which logo?: B", "answers": [{"q": "Which logo?", "a": "B </script><b>", "keys": ["B"], "note": ""}, {"q": "Ship 'it'?", "a": "", "keys": [], "note": ""}], "note": ""}
+body = {"text": "Answers from \"Logo\" (/x.html)\n1. Which logo?: B (Round). Note: thinner\n2. Ship 'it'?: no answer\nGeneral note: hurry", "answers": [{"q": "Which logo?", "a": "B </script><b>", "keys": ["B"], "note": ""}, {"q": "Ship 'it'?", "a": "", "keys": [], "note": ""}], "note": ""}
 urllib.request.urlopen(urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type": "application/json"}))
-assert "Which logo?: B" in p.communicate(timeout=10)[0]
+out = p.communicate(timeout=10)[0]  # framed for a terminal, and the hook hands the frame to the user when the command ends
+assert "1. Which logo?\n   ✅ B (Round)\n   💬 thinner\n\n2. Ship 'it'?\n   ⬜ no answer\n\n💬 General note: hurry\n\n🟪" in out and out.startswith("🟪"), out
+log = repo / "task.output"; log.write_text(f"Waiting for answers: x\n{out}First show\n")
+hook = lambda prompt: subprocess.run([sys.executable, f"{S}/../hooks/prism-answers.py"], input=json.dumps({"prompt": prompt}), check=True, capture_output=True, text=True).stdout
+told = json.loads(hook(f"<task-notification>\n<output-file>{log}</output-file>\n</task-notification>"))
+assert told["systemMessage"].strip() == out.strip() and "do not repeat" in told["hookSpecificOutput"]["additionalContext"], told
+assert hook("hello") == "" == hook(f"<output-file>{page}</output-file> <output-file>/nowhere</output-file>"); log.unlink()
 src = page.read_text(); assert src.count("prism-picks") == 1 and "B </script><b>" not in src, src
 r = index(); assert r["q"] == ["Ship 'it'?"] and r["s"] == "Open", r  # a question without an answer still waits
 subprocess.run([sys.executable, f"{S}/collect-answers.py", str(page), "--chat", '{"Ship \'it\'?": "Yes"}'], check=True, capture_output=True)
